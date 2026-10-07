@@ -92,3 +92,91 @@ def ghost_reconnection_quality(matching: SequenceMatching, events: list[GhostEve
     result: dict[str, float] = {key: float(value) for key, value in counts.items()}
     result["reconnection_precision"] = counts["recovered_correct"] / verified if verified else float("nan")
     return result
+
+
+# ---------------------------------------------------------------------------- SwapRadar
+def identity_switch_pairs(matching: SequenceMatching) -> list[tuple[int, tuple[int, int], bool]]:
+    """(frame, (track_x, track_y), swap_type) for every identity switch: the GT object moved from x to y."""
+    return [
+        (s.frame_index, (min(s.previous_track_id, s.new_track_id), max(s.previous_track_id, s.new_track_id)),
+         s.swap_type)
+        for s in matching.switches
+    ]
+
+
+def _ranking_metrics(labels: np.ndarray, scores: np.ndarray) -> dict[str, float]:
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    if labels.size == 0 or labels.min() == labels.max():
+        positive_rate = float(labels.mean()) if labels.size else 0.0
+        return {"auroc": float("nan"), "pr_auc": float("nan"), "positive_rate": positive_rate}
+    return {"auroc": float(roc_auc_score(labels, scores)), "pr_auc": float(average_precision_score(labels, scores)),
+            "positive_rate": float(labels.mean())}
+
+
+def evaluate_swapradar(matchings: list[SequenceMatching], assessments: list[list[list]], window: int,
+                       episode_gap: int = 2) -> dict[str, object]:
+    """Compare SwapRadar warnings with identity switches that happen AFTER the warning.
+
+    ``assessments[s][t]`` is the list of PairAssessment of sequence s, frame t.
+    A warning on pair (x, y) at frame t "predicts" a switch between x and y in frames t+1 .. t+window.
+    """
+    labels, risks, proximity = [], [], []
+    events_total = events_warned = 0
+    swap_type_total = swap_type_warned = 0
+    lead_times: list[int] = []
+    episodes_total = episodes_true = 0
+
+    for matching, sequence_assessments in zip(matchings, assessments):
+        events = identity_switch_pairs(matching)
+        event_frames: dict[tuple[int, int], list[int]] = defaultdict(list)
+        for frame, pair, _ in events:
+            event_frames[pair].append(frame)
+        warning_frames: dict[tuple[int, int], list[int]] = defaultdict(list)
+
+        for frame_assessments in sequence_assessments:
+            for a in frame_assessments:
+                future = event_frames.get(a.pair, [])
+                labels.append(any(a.frame_index < f <= a.frame_index + window for f in future))
+                risks.append(a.risk)
+                proximity.append(float(np.exp(-a.distance_ratio)))
+                if a.is_warning:
+                    warning_frames[a.pair].append(a.frame_index)
+
+        for frame, pair, swap_type in events:
+            earlier = [w for w in warning_frames.get(pair, []) if frame - window <= w < frame]
+            events_total += 1
+            swap_type_total += swap_type
+            if earlier:
+                events_warned += 1
+                swap_type_warned += swap_type
+                lead_times.append(frame - min(earlier))
+
+        for pair, frames in warning_frames.items():
+            frames = sorted(frames)
+            start = previous = frames[0]
+            for f in frames[1:] + [None]:  # type: ignore[list-item]
+                if f is not None and f - previous <= episode_gap:
+                    previous = f
+                    continue
+                episodes_total += 1
+                episodes_true += any(start < e <= previous + window for e in event_frames.get(pair, []))
+                if f is not None:
+                    start = previous = f
+
+    label_array = np.array(labels, dtype=int)
+    return {
+        "pair_frames_assessed": len(labels),
+        "risk_score": _ranking_metrics(label_array, np.array(risks)),
+        "proximity_only_baseline": _ranking_metrics(label_array, np.array(proximity)),
+        "identity_switches": events_total,
+        "switches_warned_before": events_warned,
+        "event_recall": events_warned / events_total if events_total else float("nan"),
+        "swap_type_switches": swap_type_total,
+        "swap_type_recall": swap_type_warned / swap_type_total if swap_type_total else float("nan"),
+        "warning_episodes": episodes_total,
+        "episode_precision": episodes_true / episodes_total if episodes_total else float("nan"),
+        "lead_time_frames_median": float(np.median(lead_times)) if lead_times else float("nan"),
+        "lead_time_frames_mean": float(np.mean(lead_times)) if lead_times else float("nan"),
+        "lead_times": lead_times,
+    }

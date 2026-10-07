@@ -89,6 +89,7 @@ class TrackSnapshot:
     state: str
     box: np.ndarray
     mean: np.ndarray
+    covariance: np.ndarray
     projected_covariance: np.ndarray
     object_class: int
     age: int
@@ -305,7 +306,8 @@ class TrackGuardTracker:
         _, projected_cov = self.kalman.project(track.mean, track.covariance)
         return TrackSnapshot(
             track_id=track.track_id, state=track.state.value, box=track.box_xyxy, mean=track.mean.copy(),
-            projected_covariance=projected_cov, object_class=track.object_class, age=track.age(frame_index),
+            covariance=track.covariance.copy(), projected_covariance=projected_cov,
+            object_class=track.object_class, age=track.age(frame_index),
             hits=track.hits, frames_since_update=track.frames_since_update(frame_index), score=track.score,
             association=copy.copy(track.association), score_history=list(track.score_history),
             height_history=list(track.height_history), nis_history=list(track.nis_history),
