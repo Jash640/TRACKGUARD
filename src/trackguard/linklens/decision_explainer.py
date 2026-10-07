@@ -74,7 +74,10 @@ class AssociationExplanation:
         lines += [c.describe() for c in self.contributions]
         if self.confidence_contribution:
             lines.append(f"detection confidence {self.detection_score:.2f}: +{self.confidence_contribution:.3f}")
-        if self.runner_up_track is not None:
+        if self.runner_up_track is not None and self.margin is not None and self.margin < 0:
+            lines.append(f"Track {self.runner_up_track} had a lower cost ({self.runner_up_cost:.3f}) but was "
+                         "given another detection: the Hungarian assignment minimises the total cost of all links")
+        elif self.runner_up_track is not None:
             lines.append(f"runner-up: Track {self.runner_up_track} cost {self.runner_up_cost:.3f} "
                          f"(margin {self.margin:.3f})")
         else:
