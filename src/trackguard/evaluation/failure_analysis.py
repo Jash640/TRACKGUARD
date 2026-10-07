@@ -242,3 +242,62 @@ def evaluate_premortem(y_true: np.ndarray, probabilities: np.ndarray, threshold:
     if baselines:
         result["baselines"] = {name: _ranking_metrics(y_true, scores) for name, scores in baselines.items()}
     return result
+
+
+# ---------------------------------------------------------------------------- LinkLens
+def evaluate_linklens(outputs_per_sequence: list[list], matchings: list[SequenceMatching]) -> dict[str, object]:
+    """Statistics of LinkLens explanations.
+
+    * fidelity: do the explained contributions add up to the recorded cost, and does
+      recomputing the stage from the stored cues reproduce the tracker's decision?
+    * counterfactual flip rate per cue: how often removing that cue changes a decision;
+    * fragility: share of decisions that at least one cue removal would change;
+    * GT check (evaluation only): are decisions at identity-switch events more fragile
+      than decisions in general?
+    """
+    from trackguard.linklens.counterfactual import replay_matches
+    from trackguard.linklens.decision_explainer import explain_record
+
+    total = 0
+    max_fidelity_error = 0.0
+    replay_ok = replay_total = 0
+    flips: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    stage_counts: dict[str, int] = defaultdict(int)
+    fragile = 0
+    small_margin = 0
+    switch_fragile = switch_total = 0
+
+    for outputs, matching in zip(outputs_per_sequence, matchings):
+        switch_keys = {(s.frame_index, s.new_track_id) for s in matching.switches}
+        for output in outputs:
+            for record in output.records:
+                if not record.matches:
+                    continue
+                replay_total += 1
+                replay_ok += replay_matches(record) == sorted(record.matches)
+                for explanation in explain_record(record):
+                    total += 1
+                    stage_counts[record.stage] += 1
+                    max_fidelity_error = max(max_fidelity_error, explanation.fidelity_error)
+                    is_fragile = bool(explanation.decisive_cues)
+                    fragile += is_fragile
+                    small_margin += explanation.margin is not None and explanation.margin < 0.1
+                    for result in explanation.counterfactuals:
+                        if result.outcome != "not_applicable":
+                            flips[f"{record.stage}/{result.removed}"][0] += result.changed
+                            flips[f"{record.stage}/{result.removed}"][1] += 1
+                    if (output.frame_index, explanation.track_id) in switch_keys:
+                        switch_total += 1
+                        switch_fragile += is_fragile
+
+    return {
+        "decisions_explained": total,
+        "decisions_by_stage": dict(stage_counts),
+        "max_fidelity_error": max_fidelity_error,
+        "replay_consistency": replay_ok / replay_total if replay_total else float("nan"),
+        "counterfactual_flip_rate": {key: changed / n for key, (changed, n) in sorted(flips.items()) if n},
+        "fragile_decision_rate": fragile / total if total else float("nan"),
+        "small_margin_rate": small_margin / total if total else float("nan"),
+        "identity_switch_decisions": switch_total,
+        "fragile_rate_at_identity_switches": switch_fragile / switch_total if switch_total else float("nan"),
+    }
