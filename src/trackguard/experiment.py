@@ -36,6 +36,8 @@ class ExperimentContext:
         context = cls(load_config(dataset), load_config(tracker), load_config(experiment))
         if source:
             context.dataset["source"] = source
+        if context.dataset.get("source") == "sample":
+            context.dataset["detector"]["type"] = context.dataset["sample"].get("detector", "yolo")
         return context
 
     @property
@@ -75,6 +77,13 @@ class ExperimentContext:
             return [waymo_loader.load_segment(cfg["data_root"], cfg["split"], s, cfg.get("camera", "FRONT"),
                                               cfg.get("object_types"), cfg.get("load_images", True),
                                               cfg.get("max_frames")) for s in segments]
+        if self.source == "sample":
+            from trackguard.data.video import load_video_sequence
+
+            cfg = self.dataset["sample"]
+            if not cfg.get("video_path"):
+                raise FileNotFoundError("Set TRACKGUARD_SAMPLE_VIDEO or sample.video_path in configs/dataset.yaml")
+            return [load_video_sequence(resolve_path(cfg["video_path"]), cfg.get("target_rate_hz", 10.0))]
         raise ValueError(f"Unknown data source {self.source!r}")
 
     def detections(self, sequence: SequenceData) -> list[Detections]:

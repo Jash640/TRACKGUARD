@@ -24,6 +24,12 @@ waymo:
   max_frames: null         # null = whole segment; verified from timestamps when loading
   object_types: [1, 2, 4]  # Waymo BoxType: 1 VEHICLE, 2 PEDESTRIAN, 4 CYCLIST
 
+sample:
+  # Any driving video (e.g. the course's Waymo car clip). Labelled SAMPLE; no GT, no ego pose.
+  video_path: ${TRACKGUARD_SAMPLE_VIDEO:}
+  target_rate_hz: 10.0
+  detector: yolo           # images only -> a real image detector is required
+
 detector:
   # "simulated": noisy GT-derived detections (labelled as such in all outputs)
   # "yolo": pretrained Ultralytics YOLO on camera images (pip install ultralytics)
