@@ -1,0 +1,55 @@
+# Full TRACKGUARD configuration. Ablation variants in experiment.yaml override parts of it.
+
+# --- ByteTrack parameters (reference implementation defaults) ---
+high_score_threshold: 0.5      # ByteTrack track_thresh
+low_score_threshold: 0.1       # detections below this are discarded
+new_track_threshold: 0.6       # track_thresh + 0.1
+match_threshold: 0.8           # max cost in stage 1
+second_match_threshold: 0.5    # max cost in stage 2 (low-score detections)
+tentative_match_threshold: 0.7 # max cost for unconfirmed tracks
+min_hits: 2                    # matches needed before a track is output
+duplicate_iou: 0.85
+
+# --- Association cues (explained by LinkLens) ---
+association:
+  iou: 0.6
+  motion: 0.25
+  size: 0.15
+  fuse_score: true
+  motion_gate: false
+  class_gate: true
+  gate_probability: 0.99
+
+# --- GhostTrack ---
+ghosttrack:
+  enabled: true
+  max_ghost_seconds: 3.0
+  process_noise_scale: 1.0
+  gate_probability: 0.99
+  motion_weight: 0.7
+  size_weight: 0.3
+  match_threshold: 0.85
+  use_low_score_detections: true
+  remove_outside_image: true
+  baseline_track_buffer: 30
+
+# --- MotionGuard (ego-motion compensation) ---
+motionguard:
+  enabled: true
+  ground_z_in_vehicle_frame: 0.0
+  max_depth_m: 80.0
+  min_depth_m: 1.0
+
+# --- SwapRadar ---
+swapradar:
+  enabled: true
+  horizon_frames: 10
+  candidate_distance_factor: 3.0
+  warning_threshold: 0.5
+  high_threshold: 0.7
+
+# --- PreMortem (inference) ---
+premortem:
+  enabled: true
+  model_path: outputs/models/premortem.joblib
+  warning_threshold: null      # null -> threshold chosen on validation data, stored with the model

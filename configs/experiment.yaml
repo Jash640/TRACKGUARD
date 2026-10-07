@@ -1,0 +1,38 @@
+# Ablation variants: each overrides configs/tracker.yaml.
+variants:
+  bytetrack_baseline:
+    association: {iou: 1.0, motion: 0.0, size: 0.0}
+    ghosttrack: {enabled: false}
+    motionguard: {enabled: false}
+  baseline_plus_motionguard:
+    association: {iou: 1.0, motion: 0.0, size: 0.0}
+    ghosttrack: {enabled: false}
+    motionguard: {enabled: true}
+  baseline_plus_ghosttrack:
+    association: {iou: 1.0, motion: 0.0, size: 0.0}
+    ghosttrack: {enabled: true}
+    motionguard: {enabled: false}
+  ghosttrack_plus_motionguard:
+    association: {iou: 1.0, motion: 0.0, size: 0.0}
+    ghosttrack: {enabled: true}
+    motionguard: {enabled: true}
+  trackguard_full: {}
+
+# Variant whose runs are used to train/evaluate PreMortem and for the demo.
+main_variant: trackguard_full
+
+# Sequence split for synthetic experiments (indices into the generated list).
+# PreMortem is trained on train, threshold/model chosen on val, reported on test.
+# Tracker hyper-parameters were chosen on train/val only.
+split:
+  train: [0, 36]
+  val: [36, 48]
+  test: [48, 60]
+
+evaluation:
+  iou_threshold: 0.5
+  swap_warning_window_frames: 20   # a warning counts if an ID switch follows within 2 s
+  premortem_horizon_frames: 10     # predict failure within the next 1 s
+  track_loss_min_frames: 3         # GT visible but unmatched this long = track loss
+
+output_dir: outputs

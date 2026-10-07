@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Datasets — never commit Waymo data (license + size)
+data/*
+!data/README.md
+*.tfrecord
+*.parquet
+
+# Generated outputs (regenerate with the scripts); only small summaries are kept
+outputs/*
+!outputs/README.md
+!outputs/results_summary/
+outputs/results_summary/*.mp4
+
+# Model weights
+*.pt
+*.pth
+*.onnx
+*.joblib
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets
+.env
+*.pem
+*.key

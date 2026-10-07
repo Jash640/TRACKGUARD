@@ -1,0 +1,42 @@
+# Which data to run on: "synthetic" (default, always available) or "waymo".
+source: synthetic
+
+synthetic:
+  # Experiment-level settings; per-sequence values are verified at generation time.
+  num_sequences: 60
+  base_seed: 1000
+  num_frames: 200          # ~20 s at 10 Hz, like a Waymo segment
+  frame_rate_hz: 10.0
+  image_width: 1920
+  image_height: 1280
+  focal_px: 2050.0
+  camera_height_m: 2.1
+  min_visibility_for_gt: 0.3
+  min_box_height_px: 12.0
+
+waymo:
+  # Root of the Waymo Open Dataset v2 (Parquet). Set the env var or replace the value.
+  data_root: ${WAYMO_DATA_ROOT:data/waymo}
+  split: validation
+  camera: FRONT
+  segments: []             # empty -> every segment found under <data_root>/<split>/camera_box/
+  load_images: true        # needs the camera_image component (large); false = boxes/poses only
+  max_frames: null         # null = whole segment; verified from timestamps when loading
+  object_types: [1, 2, 4]  # Waymo BoxType: 1 VEHICLE, 2 PEDESTRIAN, 4 CYCLIST
+
+detector:
+  # "simulated": noisy GT-derived detections (labelled as such in all outputs)
+  # "yolo": pretrained Ultralytics YOLO on camera images (pip install ultralytics)
+  type: simulated
+  min_score: 0.1
+  min_height_px: 12.0
+  simulated:
+    max_recall: 0.95
+    visibility_midpoint: 0.35
+    visibility_slope: 0.07
+    repeat_miss_factor: 0.6
+    false_positives_per_frame: 0.4
+    seed: 0
+  yolo:
+    weights: yolov8n.pt
+    image_size: 1280
