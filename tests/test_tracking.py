@@ -5,7 +5,6 @@ from __future__ import annotations
 import inspect
 
 import numpy as np
-from conftest import box_at, make_detections, static_frames
 
 from trackguard.tracking.association import (
     CueWeights,
@@ -18,6 +17,8 @@ from trackguard.tracking.motion_model import KalmanFilterXYAH
 from trackguard.tracking.track import TrackState
 from trackguard.tracking.tracker import TrackerConfig, TrackGuardTracker
 from trackguard.utils.geometry import iou_matrix, xyah_to_xyxy, xyxy_to_xyah
+
+from conftest import box_at, make_detections, static_frames
 
 
 def baseline_config(**overrides) -> TrackerConfig:
