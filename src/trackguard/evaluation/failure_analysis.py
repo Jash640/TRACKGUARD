@@ -155,7 +155,7 @@ def evaluate_swapradar(matchings: list[SequenceMatching], assessments: list[list
         for pair, frames in warning_frames.items():
             frames = sorted(frames)
             start = previous = frames[0]
-            for f in frames[1:] + [None]:  # type: ignore[list-item]
+            for f in [*frames[1:], None]:
                 if f is not None and f - previous <= episode_gap:
                     previous = f
                     continue
