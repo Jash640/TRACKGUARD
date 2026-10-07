@@ -17,7 +17,7 @@ from trackguard.pipeline import (
     tracker_config_for_variant,
 )
 from trackguard.swapradar.swap_detector import SwapRadar, SwapRadarConfig
-from trackguard.utils.config import PROJECT_ROOT, load_config
+from trackguard.utils.config import PROJECT_ROOT, load_config, resolve_path
 from trackguard.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -66,6 +66,7 @@ class ExperimentContext:
             from trackguard.data import waymo_loader
 
             cfg = self.dataset["waymo"]
+            cfg["data_root"] = str(resolve_path(cfg["data_root"]))
             segments = cfg.get("segments") or waymo_loader.find_segments(cfg["data_root"], cfg["split"])
             if not segments:
                 raise FileNotFoundError(
