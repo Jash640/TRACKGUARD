@@ -28,8 +28,9 @@ ghosttrack:
   gate_probability: 0.99
   motion_weight: 0.7
   size_weight: 0.3
-  match_threshold: 0.85
+  match_threshold: 0.3           # strict: selected on train/val (wrong reconnections have high cost)
   use_low_score_detections: true
+  ghosts_in_first_stage: true    # tight IoU match first, uncertainty-gated re-identification second
   remove_outside_image: true
   baseline_track_buffer: 30
 

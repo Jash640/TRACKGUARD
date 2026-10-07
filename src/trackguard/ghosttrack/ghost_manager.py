@@ -46,8 +46,9 @@ class GhostTrackConfig:
     gate_probability: float = 0.99
     motion_weight: float = 0.7
     size_weight: float = 0.3
-    match_threshold: float = 0.85
+    match_threshold: float = 0.3
     use_low_score_detections: bool = True
+    ghosts_in_first_stage: bool = True  # also try the tight IoU match (ByteTrack) before re-identification
     remove_outside_image: bool = True
     baseline_track_buffer: int = 30  # ByteTrack's default, specified at 30 FPS
 
@@ -86,6 +87,10 @@ class GhostManager:
     @property
     def dedicated_stage(self) -> bool:
         return self.config.enabled
+
+    @property
+    def ghosts_in_first_stage(self) -> bool:
+        return (not self.config.enabled) or self.config.ghosts_in_first_stage
 
     @property
     def prediction_noise_scale(self) -> float:

@@ -4,9 +4,17 @@ variants:
     association: {iou: 1.0, motion: 0.0, size: 0.0}
     ghosttrack: {enabled: false}
     motionguard: {enabled: false}
+  bytetrack_3s_buffer:            # stronger baseline: same 3 s memory as GhostTrack, no other change
+    association: {iou: 1.0, motion: 0.0, size: 0.0}
+    ghosttrack: {enabled: false, baseline_track_buffer: 90}
+    motionguard: {enabled: false}
   baseline_plus_motionguard:
     association: {iou: 1.0, motion: 0.0, size: 0.0}
     ghosttrack: {enabled: false}
+    motionguard: {enabled: true}
+  bytetrack_3s_buffer_plus_motionguard:   # strongest non-GhostTrack baseline
+    association: {iou: 1.0, motion: 0.0, size: 0.0}
+    ghosttrack: {enabled: false, baseline_track_buffer: 90}
     motionguard: {enabled: true}
   baseline_plus_ghosttrack:
     association: {iou: 1.0, motion: 0.0, size: 0.0}

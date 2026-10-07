@@ -199,7 +199,7 @@ class TrackGuardTracker:
         tentative = self._by_state(TrackState.TENTATIVE)
 
         # 3. stage 1
-        pool = confirmed + ([] if self.ghosts.dedicated_stage else ghosts_before)
+        pool = confirmed + (ghosts_before if self.ghosts.ghosts_in_first_stage else [])
         record, matched = self._associate("stage1_high", frame_index, pool, detections, high, weights,
                                           self.config.match_threshold)
         records.append(record)
@@ -224,11 +224,12 @@ class TrackGuardTracker:
                 self.ghosts.make_ghost(track, frame_index)
 
         # 5. GhostTrack re-identification stage
-        if self.ghosts.dedicated_stage and ghosts_before:
+        unmatched_ghosts = [t for t in ghosts_before if t.state == TrackState.GHOST]
+        if self.ghosts.dedicated_stage and unmatched_ghosts:
             candidates = [i for i in high if i not in used_dets]
             if self.ghosts.config.use_low_score_detections:
                 candidates += [i for i in low if i not in used_dets]
-            record, matched = self._associate("ghost_reid", frame_index, ghosts_before, detections, candidates,
+            record, matched = self._associate("ghost_reid", frame_index, unmatched_ghosts, detections, candidates,
                                               self.ghosts.cue_weights(), self.ghosts.config.match_threshold)
             records.append(record)
             for track, det_index, info in matched:
