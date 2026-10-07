@@ -180,3 +180,65 @@ def evaluate_swapradar(matchings: list[SequenceMatching], assessments: list[list
         "lead_time_frames_mean": float(np.mean(lead_times)) if lead_times else float("nan"),
         "lead_times": lead_times,
     }
+
+
+# ---------------------------------------------------------------------------- PreMortem
+def evaluate_premortem(y_true: np.ndarray, probabilities: np.ndarray, threshold: float,
+                       labels: list, baselines: dict[str, np.ndarray] | None = None,
+                       calibration_bins: int = 10) -> dict[str, object]:
+    """Sample-level and event-level evaluation of failure predictions.
+
+    ``labels`` are the FailureLabel objects aligned with ``y_true``. An event is
+    a distinct (track, failure_frame); it is "warned" if some sample of that track
+    in the H frames before the failure had probability >= threshold.
+    """
+    from sklearn.metrics import brier_score_loss, f1_score, precision_score, recall_score
+
+    y_true = np.asarray(y_true, dtype=int)
+    probabilities = np.asarray(probabilities, dtype=float)
+    predicted = probabilities >= threshold
+    result: dict[str, object] = {
+        "samples": int(len(y_true)), "positives": int(y_true.sum()),
+        **_ranking_metrics(y_true, probabilities),
+        "threshold": float(threshold),
+        "precision": float(precision_score(y_true, predicted, zero_division=0)),
+        "recall": float(recall_score(y_true, predicted, zero_division=0)),
+        "f1": float(f1_score(y_true, predicted, zero_division=0)),
+        "brier": float(brier_score_loss(y_true, probabilities)),
+        "brier_constant_baseline": float(brier_score_loss(y_true, np.full(len(y_true), y_true.mean()))),
+    }
+    edges = np.linspace(0, 1, calibration_bins + 1)
+    bins = np.clip(np.digitize(probabilities, edges) - 1, 0, calibration_bins - 1)
+    result["calibration"] = [
+        {"bin": f"{edges[b]:.1f}-{edges[b + 1]:.1f}", "count": int((bins == b).sum()),
+         "mean_predicted": float(probabilities[bins == b].mean()), "observed_rate": float(y_true[bins == b].mean())}
+        for b in range(calibration_bins) if (bins == b).any()
+    ]
+
+    warned_frames: dict[tuple, list[int]] = defaultdict(list)
+    for label, probability in zip(labels, probabilities):
+        if probability >= threshold:
+            warned_frames[(label.sequence, label.track_id)].append(label.frame_index)
+    events = {(lab.sequence, lab.track_id, lab.failure_frame, lab.failure_type) for lab in labels if lab.failure}
+    lead_times: list[int] = []
+    warned_by_type: dict[str, int] = defaultdict(int)
+    total_by_type: dict[str, int] = defaultdict(int)
+    horizon = max((lab.failure_frame - lab.frame_index for lab in labels if lab.failure), default=0)
+    for sequence, track_id, failure_frame, failure_type in events:
+        total_by_type[failure_type] += 1
+        warned = warned_frames.get((sequence, track_id), [])
+        earlier = [f for f in warned if failure_frame - horizon <= f < failure_frame]
+        if earlier:
+            warned_by_type[failure_type] += 1
+            lead_times.append(failure_frame - min(earlier))
+    result["failure_events"] = len(events)
+    result["events_warned_before"] = len(lead_times)
+    result["event_recall"] = len(lead_times) / len(events) if events else float("nan")
+    result["event_recall_by_type"] = {k: warned_by_type[k] / v for k, v in total_by_type.items()}
+    result["events_by_type"] = dict(total_by_type)
+    result["lead_time_frames_median"] = float(np.median(lead_times)) if lead_times else float("nan")
+    result["lead_time_frames_mean"] = float(np.mean(lead_times)) if lead_times else float("nan")
+    result["lead_times"] = lead_times
+    if baselines:
+        result["baselines"] = {name: _ranking_metrics(y_true, scores) for name, scores in baselines.items()}
+    return result
