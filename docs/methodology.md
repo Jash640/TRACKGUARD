@@ -50,7 +50,13 @@ Honest record of the decisions that shaped the final configuration.
   before had p ≥ threshold. Lead time is therefore capped at 10 frames.
 * LinkLens: replay = recompute each stage from the stored cues and compare to the tracker's decisions.
 
-## 6. Real Waymo validation (done for one segment — see real_waymo_results.md)
+## 6. Real Waymo validation (see real_waymo_results.md)
+Five-segment study: segments 2–5 drawn content-blind from the official v2.0.1 validation listing
+(`configs/waymo_v2_0_1_validation_listing.txt`) by `scripts/select_waymo_segments.py` with seed 20261008; fixed list in
+`configs/waymo_segments_5seg.txt`; same configuration for all segments; results tagged `waymo_5seg_yolo_gt12px`.
+Pooled metrics sum raw counts before computing ratios; per-segment mean ± std reported separately.
+
+Single-segment study (first segment):
 Protocol fixed before running: tracker config unchanged from synthetic; YOLOv8m chosen a priori; GT ≥ 12 px plus an
 all-labels run; synthetic-trained PreMortem applied as a transfer test; GT-derived detections as a control; one
 post-hoc threshold sensitivity run, labelled as such.

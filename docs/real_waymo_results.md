@@ -1,9 +1,111 @@
-# Real Waymo Open Dataset validation (one segment)
+# Real Waymo Open Dataset validation
 
-**Status: executed successfully end to end on REAL Waymo data.** This is a validation on **one** 20-second
-segment, not a benchmark result. Synthetic results are reported separately (README §14) and were not changed.
+Two real-data studies, both executed successfully. Synthetic results (README §14) are separate and unchanged.
 
-## 1. The data that was actually used
+* **Part A — five-segment evaluation (main real-data result).** 5 validation segments, 991 frames, one fixed
+  configuration, segments chosen content-blind with a fixed seed.
+* **Part B — single-segment deep dive** (the first segment; sections 1–7 below). Kept for its schema validation and
+  diagnostics. Two of its conclusions were **not confirmed** by Part A (see A.6).
+
+# Part A — five-segment evaluation
+
+## A.1 Segment selection (pre-registered, content-blind)
+* Source: official Waymo Open Dataset **v2.0.1 validation** listing
+  (`gcloud storage ls gs://waymo_open_dataset_v_2_0_1/validation/camera_box/`), 202 segments; the listing is saved as
+  `configs/waymo_v2_0_1_validation_listing.txt`.
+* Rule (`scripts/select_waymo_segments.py`): sort the names, remove the already-evaluated segment, draw 4 with
+  `numpy.random.default_rng(20261008).choice(..., replace=False)`. **Seed: 20261008.** Only names were used; no segment
+  content or result was inspected before the draw. Sizes were checked afterwards only to confirm the files exist.
+* Already evaluated (kept): `10203656353524179475_7625_000_7645_000`.
+* Selected: `9265793588137545201_2981_960_3001_960`, `12374656037744638388_1412_711_1432_711`,
+  `13941626351027979229_3363_930_3383_930`, `11387395026864348975_3820_000_3840_000`.
+* Fixed list used for the run: `configs/waymo_segments_5seg.txt`. Downloaded components per segment: `camera_box`,
+  `camera_calibration`, `camera_image`, `vehicle_pose` (≈ 1.46 GB for the four new segments).
+
+| segment | frames | FRONT GT boxes ≥ 12 px (vehicle / pedestrian) | ego speed (median) | note |
+|---|---|---|---|---|
+| 10203656353524179475_7625_000_7645_000 | 198 | 3 167 / 625 | 18.0 m/s | construction zone, arterial road |
+| 9265793588137545201_2981_960_3001_960 | 198 | 1 563 / 727 | 9.7 m/s | |
+| 12374656037744638388_1412_711_1432_711 | 199 | 2 032 / 82 | 16.1 m/s | |
+| 13941626351027979229_3363_930_3383_930 | 199 | 2 703 / 351 | 0.7 m/s | ego almost stationary |
+| 11387395026864348975_3820_000_3840_000 | 197 | 4 137 / 37 | 0.7 m/s | ego almost stationary; one 0.2 s frame gap in the source |
+
+No cyclist labels occur in the FRONT camera of these segments.
+
+## A.2 Fixed configuration (identical for every segment; nothing tuned on Waymo)
+FRONT camera; classes vehicle/pedestrian/cyclist; GT boxes ≥ 12 px; YOLOv8m; `configs/tracker.yaml` unchanged
+(ByteTrack baseline, MotionGuard, GhostTrack, SwapRadar, thresholds); `configs/experiment.yaml` windows unchanged;
+PreMortem = synthetic-trained model with its synthetic-validation threshold (0.218). Command:
+
+    python scripts/evaluate.py --source waymo --detector yolo --segments @configs/waymo_segments_5seg.txt \
+        --tag waymo_5seg_yolo_gt12px
+
+Re-running the command reproduces the report bit-for-bit. Report: `outputs/results_summary/summary_waymo_5seg_yolo_gt12px.md`.
+
+**Aggregation.** *Pooled* = raw counts (TP/FP/FN/IDSW, IDTP, HOTA components) summed over the 5 segments, then each
+metric computed once. *Mean ± std* = unweighted mean and sample standard deviation of the per-segment values, shown
+separately to expose variability. Feature statistics pool events/samples over segments.
+
+## A.3 Per-segment results (YOLOv8m)
+| segment | det P | det R | ByteTrack MOTA / IDF1 / IDSW | + MotionGuard | strong baseline (3 s + MG) | TRACKGUARD full |
+|---|---|---|---|---|---|---|
+| 10203656…7625 | 0.345 | 0.355 | 0.104 / 0.216 / 12 | 0.107 / 0.253 / 8 | 0.108 / 0.254 / 8 | 0.117 / 0.250 / 5 |
+| 92657935…2981 | 0.665 | 0.671 | 0.393 / 0.452 / 16 | 0.480 / 0.589 / 6 | 0.481 / 0.608 / 5 | 0.474 / 0.611 / 9 |
+| 12374656…1412 | 0.711 | 0.504 | 0.315 / 0.463 / 3 | 0.354 / 0.503 / 2 | 0.354 / 0.503 / 2 | 0.357 / 0.523 / 1 |
+| 13941626…3363 | 0.742 | 0.858 | 0.606 / 0.755 / 2 | 0.615 / 0.763 / 1 | 0.624 / 0.737 / 2 | 0.613 / 0.759 / 4 |
+| 11387395…3820 | 0.506 | 0.264 | 0.104 / 0.199 / 0 | 0.105 / 0.200 / 0 | 0.109 / 0.208 / 0 | 0.100 / 0.198 / 1 |
+| **pooled** | 0.571 | 0.497 | **0.275 / 0.419 / 33** | **0.296 / 0.457 / 17** | **0.299 / 0.456 / 17** | **0.297 / 0.461 / 20** |
+| mean ± std | | | 0.304±0.212 / 0.417±0.227 / 6.6±7.0 | 0.332±0.226 / 0.462±0.235 / 3.4±3.4 | 0.335±0.228 / 0.462±0.227 / 3.4±3.1 | 0.332±0.223 / 0.468±0.239 / 4.0±3.3 |
+
+Pooled HOTA: ByteTrack 0.378, + MotionGuard 0.400, strong baseline 0.396, TRACKGUARD 0.400.
+
+**Segment-level comparisons (TRACKGUARD full − baseline; no significance test is claimed with n = 5):**
+
+| comparison | MOTA | IDF1 | IDSW (lower is better) |
+|---|---|---|---|
+| vs ByteTrack | +0.028 ± 0.035; better 4, worse 1 | +0.051 ± 0.065; better 4, worse 1 | −2.6 ± 4.3; better 3, worse 2 |
+| vs strong baseline (ByteTrack 3 s + MotionGuard) | −0.003 ± 0.009; better 2, **worse 3** | +0.006 ± 0.014; better 3, worse 2 | +0.6 ± 2.7; better 2, **worse 3** |
+
+## A.4 Interpretation
+* **Detection still dominates.** Detector recall ranges 0.26–0.86 across segments and tracking accuracy follows it.
+* **MotionGuard is the one consistent real-data effect:** ByteTrack → ByteTrack + MotionGuard improves MOTA and IDF1
+  on **5/5** segments and reduces ID switches on 4/5 (one tie), pooled IDSW 33 → 17. The gain is small on the two
+  segments where the ego vehicle is almost stationary, as expected.
+* **TRACKGUARD full does not improve over the strong MotionGuard baseline** across these 5 segments (mixed signs,
+  mean differences far smaller than their spread). Its gain over ByteTrack is essentially the MotionGuard gain.
+* **GhostTrack:** overall same-ID recovery 0.71 (n = 70 gaps) vs 0.70 (n = 53) for the strong baseline; for gaps of
+  ≥ 11 frames 5/11 vs 2/11 recovered (very few events). The tracker's own ghost reconnections were correct 29 times
+  and wrong 6 times (precision 0.83) vs 13 / 2 (0.87) for the strong baseline. Without MotionGuard, GhostTrack is
+  harmful (ID switches 33 → 43; 14 correct vs 12 wrong reconnections).
+
+## A.5 Features on real data
+**SwapRadar — not evaluable.** Only 20 identity switches occurred in 991 frames, and only **1** was an identity
+exchange between two existing tracks; it was not warned. On pair-frame ranking the risk score (AUROC 0.612) was worse
+than proximity alone (0.861) at a 0.19 % positive rate. Too few events for any conclusion; the synthetic evidence for
+SwapRadar is not confirmed on real data.
+
+**PreMortem — synthetic-to-real transfer FAILS.** Model trained only on synthetic data, threshold from synthetic
+validation, applied unchanged. Pooled over 4 693 samples (491 positive, 66 failure events): **AUROC 0.432**, PR-AUC
+0.097 (base rate 0.105); at the threshold precision 0.099, recall 0.332, F1 0.152; **Brier 0.144 vs 0.094** for a
+constant predictor. 62 % of failure events were preceded by a warning (median 6 frames), but with near-random scores
+this reflects how often it warns, not skill. Per-segment AUROC: 0.698, 0.309, 0.455, 0.518, 0.381 — the pooled result
+is not an aggregation artefact. Non-ML baselines did better (SwapRadar risk 0.642, low detection confidence 0.581).
+Conclusion: PreMortem's synthetic training does not transfer to real Waymo data with a YOLO detector; a real-data
+model would need training on many real segments with a segment-level split (not done; not requested).
+
+**LinkLens — exact.** 5 187 decisions explained; contributions equal the recorded cost to ≤ 1.1e-16 and recomputing
+every stage reproduces 100 % of the tracker's decisions. 6.6 % of decisions would change if one cue were removed.
+
+## A.6 Corrections to the single-segment study (Part B)
+* "PreMortem's ranking signal transfers to real data" (AUROC 0.70 on the first segment) — **not confirmed**: across 5
+  segments AUROC is 0.43, and the first segment was the best of the five.
+* "SwapRadar's ranking carries over to real trajectories" — Part B showed this only with GT-derived detections; with
+  YOLO on 5 segments there are too few identity exchanges to evaluate it.
+* MotionGuard's benefit and LinkLens's exactness **are** confirmed.
+
+# Part B — single-segment deep dive (first segment)
+
+## 1. The data that was actually used (first segment)
 Waymo Open Dataset **v2.0.1, validation split**, segment `10203656353524179475_7625_000_7645_000`, components
 `camera_box`, `camera_image`, `camera_calibration`, `vehicle_pose` (≈ 330 MB, almost all images).
 
@@ -86,8 +188,8 @@ evaluated**. Control run: 54 % of swap-type switches (19/35) warned *before* the
 PR-AUC 0.256 (base rate 0.111); precision 0.176 / recall 0.703 at the synthetic threshold; **Brier 0.126, worse than a
 constant predictor (0.099)** — the probabilities are not calibrated for real data; all 14 events warned before they
 happened (median lead 4.5 frames), but with many false alarms. Control run: AUROC 0.775, PR-AUC 0.668 (base 0.314),
-event recall 0.887 of 160, median lead 7 frames, Brier 0.168 vs 0.215. The ranking signal transfers; calibration and
-threshold do not. A Waymo-trained PreMortem needs several segments with a segment-level split.
+event recall 0.887 of 160, median lead 7 frames, Brier 0.168 vs 0.215. On this segment the ranking signal appeared to
+transfer — **this was not confirmed across 5 segments (Part A: AUROC 0.43)**. A Waymo-trained PreMortem needs several segments with a segment-level split.
 
 **LinkLens.** YOLO: 778 decisions, control: 1 940. Decomposition error ≤ 1.1e-16 and **replay consistency 1.000** in
 both — explanations reproduce the tracker exactly on real data. 11 % (YOLO) / 19 % (control) of decisions would change
@@ -109,7 +211,8 @@ These images/videos contain Waymo imagery and are **not committed to git** (Waym
 ## 7. What this does and does not show
 Shows: the full TRACKGUARD pipeline runs on real Waymo v2 data with a real detector; the loader, calibration
 convention and pose handling are correct; MotionGuard clearly helps on a fast-moving real vehicle; LinkLens is exact;
-SwapRadar's and PreMortem's ranking signals carry over to real trajectories.
+(on this segment only) SwapRadar's and PreMortem's ranking
+signals appeared to carry over — not confirmed in Part A.
 Does not show: improvement of TRACKGUARD over a strong baseline on real data (one segment, differences within noise);
 GhostTrack's value on real data; PreMortem calibration on real data; anything about other scenes, cameras or
 detectors.
