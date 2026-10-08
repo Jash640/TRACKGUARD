@@ -87,7 +87,7 @@ def main() -> None:
         "model": model.kind, "validation": model.validation, "horizon_frames": horizon,
         "split_sizes": {split: {"samples": int(len(y)), "positives": int(y.sum())}
                         for split, (_, y, _) in data.items()},
-        "features": FEATURE_DESCRIPTIONS, "model_path": str(model_path),
+        "features": FEATURE_DESCRIPTIONS, "model_path": str(model_path.relative_to(context.output_dir.parent)),
         "runtime_s": round(time.time() - start, 1),
     })
     save_json(report, context.output_dir / "metrics" / f"premortem_{context.source}.json")

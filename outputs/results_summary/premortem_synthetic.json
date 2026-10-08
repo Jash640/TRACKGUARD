@@ -524,6 +524,6 @@
     "ego_yaw_rate": "ego yaw rate from the pose change (rad/s)",
     "num_detections": "number of detections in the frame (scene density)"
   },
-  "model_path": "/Users/jashwanth/Desktop/TRACKGUARD/outputs/models/premortem.joblib",
+  "model_path": "outputs/models/premortem.joblib",
   "runtime_s": 86.9
 }

@@ -51,7 +51,7 @@ using ego-motion compensation (**MotionGuard**) as supporting technology. Ground
 ## 3. Dataset
 | Source | Status | Used for |
 |---|---|---|
-| **Waymo Open Dataset, Perception v2.0.1 (Parquet)** | 1 validation segment (`10203656353524179475_7625_000_7645_000`, 198 frames, FRONT camera); schema, frame rate and joins verified from the files | real-data validation (§14b) |
+| **Waymo Open Dataset, Perception v2.0.1 (Parquet)** | 5 validation segments, 991 frames, FRONT camera (IDs and selection rule: §14b, `configs/waymo_segments_5seg.txt`); schema, frame rate and joins verified from the files | real-data validation (§14b) |
 | **Synthetic** (this repo) | 60 sequences × 200 frames @ 10 Hz (20 s each), 1920×1280 FRONT camera | all development, training, and every reported number |
 | **Sample** video | course clip (phone footage *of* a Waymo car, not an onboard camera) | smoke test of the YOLO image path only; no labels → no metrics |
 
@@ -261,13 +261,13 @@ the uncertainty-gated re-identification stage adds a little on top, at a slightl
 lead time **6 frames (0.6 s)**; over *all* switches 16 % (most switches are fragmentations where the new ID did not
 exist yet, so no pair warning is possible). Pair-frame AUROC **0.853** vs 0.724 for proximity alone (PR-AUC 0.096 vs
 0.048 at a 0.5 % positive rate). Warning-episode precision is low (**11 %**): most warnings are not followed by a
-switch — SwapRadar is a sensitive early-warning signal, not a confirmation.
+switch — SwapRadar is a sensitive early-warning signal, not a confirmation. *On real Waymo data SwapRadar could not be evaluated (only 1 identity exchange in 5 segments) — §14b.*
 
 **PreMortem** (gradient boosting): AUROC **0.709**, PR-AUC **0.383** (positive rate 0.140); at the validation threshold
 precision 0.376 / recall 0.402; Brier 0.106 vs 0.121 for a constant predictor; **64 % of failure events warned
 before they happened** (median lead 8 frames). Non-ML baselines: low detection confidence AUROC 0.642, SwapRadar
 risk alone 0.530. Failures are dominated by track loss (492 events) over identity switches (41); the most important
-feature is box height (far, small objects are lost more often — partly a property of the simulated detector).
+feature is box height (far, small objects are lost more often — partly a property of the simulated detector). *This synthetic result did not transfer to real Waymo data (pooled AUROC 0.43) — §14b.*
 
 ![Lead times](docs/figures/lead_times.png)
 ![Calibration](docs/figures/premortem_calibration.png)

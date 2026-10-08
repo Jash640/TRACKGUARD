@@ -14,7 +14,8 @@ The Waymo Open Dataset is **not** included (licence + size) and is never downloa
 | `vehicle_pose` | MotionGuard (strongly recommended) | small |
 | `camera_image` | YOLO detector + demo video (optional) | large |
 
-3. Arrange them like this (same segment file name in every component folder):
+3. Arrange them like this (same segment file name in every component folder). The per-segment layout
+   `validation/<segment>/<component>/<segment>.parquet` (used for our 5 segments) is also accepted:
 ```
 $WAYMO_DATA_ROOT/
   validation/

@@ -4,7 +4,8 @@
 * **Synthetic** sequences are generated deterministically from a seed (`base_seed + index`); 60 × 200 frames at
   10 Hz. Scenario cycles with the seed: `urban_drive`, `crosswalk`, `turning`.
 * **Split by sequence:** train 0–35, val 36–47, test 48–59. Frames of one sequence never appear in two splits.
-* **Waymo v2:** not available during development; nothing is reported for it.
+* **Waymo v2:** not available during development; real-data validation was added later on 5 validation segments
+  with the configuration frozen from the synthetic study (§6 and `docs/real_waymo_results.md`).
 
 ## 2. Detections
 Simulated detector (GT-derived sensor model): detection probability

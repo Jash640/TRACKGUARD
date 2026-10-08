@@ -22,14 +22,15 @@ tracks have taken their detections, and they die after 3 s or when they leave th
 
 **How does SwapRadar work?** For every pair of nearby tracks of the same class it asks: will their predicted boxes
 overlap in the next second? Was the tracker almost unsure which detection belongs to which? Are they the same size?
-These combine into a risk score; above 0.5 we warn. It is a rule, not a learned model. It warned before 58 % of
+These combine into a risk score; above 0.5 we warn. It is a rule, not a learned model. On synthetic data it warned before 58 % of
 real identity exchanges, about 0.6 s early, but most warnings do not end in a swap (precision 11 %).
 
 **How does PreMortem work?** A machine-learning classifier (gradient-boosted trees) that looks at a track's current
 internal signals — how confident its detections are, how surprising its last match was, how uncertain it is, how
 crowded it is, SwapRadar risk, ego speed, … — and outputs the probability that the track will fail (swap or be lost)
 in the next second. Trained on train sequences, tuned on validation, tested on unseen sequences: AUROC 0.71, and
-64 % of failures were warned before they happened.
+64 % of failures were warned before they happened — on SYNTHETIC data. On real Waymo data the synthetic-trained model
+did not transfer (AUROC 0.43), and SwapRadar could not be evaluated (too few identity exchanges); see below.
 
 **How does LinkLens work?** Every time a detection is linked to a track, the tracker stores the numbers it used.
 LinkLens splits the cost into each cue's share (overlap, motion, size, confidence), names the runner-up track, and
@@ -51,8 +52,9 @@ bit-identical inference; PreMortem split by sequence; all choices made on valida
 ID switches, fragmentation, MT/ML, identity recovery by gap length, SwapRadar recall/lead time/precision/AUROC,
 PreMortem AUROC/PR-AUC/precision/recall/Brier/lead time, LinkLens fidelity and counterfactual statistics.
 
-**What are the limitations?** No real Waymo data was processed; synthetic world and simulated detector are
-simplifications; no appearance features; SwapRadar is heuristic with low precision; PreMortem must be retrained for a
+**What are the limitations?** Real Waymo validation covers only five 20-second segments (FRONT camera); TRACKGUARD
+did not beat the strong MotionGuard baseline there; PreMortem trained on synthetic data does not transfer to real data;
+SwapRadar could not be evaluated on real data; the synthetic world and simulated detector are simplifications; no appearance features; SwapRadar is heuristic with low precision; PreMortem must be retrained for a
 new detector; MotionGuard assumes flat ground; small number of rare events in the test set.
 
 **What happened on real Waymo data?** We ran the identical configuration on five real 20-second Waymo segments
