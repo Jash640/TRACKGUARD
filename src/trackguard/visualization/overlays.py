@@ -27,7 +27,7 @@ def draw_label(image: np.ndarray, text: str, origin: tuple[int, int], color, sca
     """Filled tag with text; ``origin`` is the tag's bottom-left corner."""
     (width, height), baseline = cv2.getTextSize(text, FONT, scale, thickness)
     x = int(np.clip(origin[0], 0, max(image.shape[1] - width - 6, 0)))
-    y = int(max(origin[1], height + 4))
+    y = int(np.clip(origin[1], height + 4, image.shape[0] - baseline - 2))
     cv2.rectangle(image, (x, y - height - 6), (x + width + 6, y + baseline - 2), color, -1)
     cv2.putText(image, text, (x + 3, y - 3), FONT, scale, text_color, thickness, cv2.LINE_AA)
 

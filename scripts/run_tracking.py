@@ -26,6 +26,8 @@ logger = get_logger("run_tracking")
 
 
 def load_sequence(context: ExperimentContext, index: int, segment: str | None):
+    if context.source == "sample":
+        return context.sequences()[0]
     if context.source == "synthetic":
         from trackguard.data.synthetic import SyntheticConfig, generate_sequence
 
