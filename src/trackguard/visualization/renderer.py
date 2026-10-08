@@ -20,6 +20,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from trackguard.data.annotations import ObjectClass
 from trackguard.ghosttrack.uncertainty import confidence_ellipse, position_covariance
 from trackguard.linklens.decision_explainer import AssociationExplanation, explain_frame
 from trackguard.tracking.tracker import FrameOutput
@@ -37,6 +38,18 @@ from trackguard.visualization.overlays import (
 )
 
 SOURCE_LABELS = {"synthetic": "SYNTHETIC DATA (not Waymo)", "sample": "SAMPLE DATA", "waymo": "WAYMO OPEN DATASET"}
+
+# Display names for the class the TRACKER holds at inference time (the detector's class, in the Waymo
+# BoxType taxonomy). VEHICLE is deliberately not shown as "CAR": it merges car, truck, bus and motorcycle.
+DISPLAY_CLASS = {int(ObjectClass.VEHICLE): "VEHICLE", int(ObjectClass.PEDESTRIAN): "PEDESTRIAN",
+                 int(ObjectClass.CYCLIST): "CYCLIST", int(ObjectClass.SIGN): "SIGN"}
+HUD_CLASSES = ((int(ObjectClass.VEHICLE), "Vehicles"), (int(ObjectClass.PEDESTRIAN), "Pedestrians"),
+               (int(ObjectClass.CYCLIST), "Cyclists"))
+
+
+def track_label(object_class: int, track_id: int) -> str:
+    """'VEHICLE #17': object type (inference-time class) + persistent tracker identity."""
+    return f"{DISPLAY_CLASS.get(int(object_class), 'OBJECT')} #{track_id}"
 
 
 @dataclass
@@ -101,7 +114,8 @@ class DemoRenderer:
             major, minor, angle = confidence_ellipse(position_covariance(snapshot.projected_covariance))
             center = (box[:2] + box[2:]) / 2
             draw_ellipse(view, center, (major * self.scale, minor * self.scale), angle, GHOST, 1)
-            draw_label(view, f"ID {snapshot.track_id} GHOST {snapshot.frames_since_update}f",
+            draw_label(view, f"{track_label(snapshot.object_class, snapshot.track_id)} • GHOST "
+                              f"{snapshot.frames_since_update}f",
                        (box[0], box[1] - 2), GHOST, 0.45)
 
         for track in output.tracks:
@@ -109,7 +123,7 @@ class DemoRenderer:
             color = track_color(track.track_id)
             thickness = 5 if track.track_id == explained_id else 2
             cv2.rectangle(view, tuple(box[:2].astype(int)), tuple(box[2:].astype(int)), color, thickness, cv2.LINE_AA)
-            draw_label(view, f"ID {track.track_id}", (box[0], box[1] - 2), color, 0.5)
+            draw_label(view, track_label(track.object_class, track.track_id), (box[0], box[1] - 2), color, 0.5)
             if box[3] - box[1] < 25:
                 continue  # tiny (far) box: keep only the ID tag to avoid clutter; details are in the panel
             recovered = self._recovered.get(track.track_id)
@@ -133,15 +147,59 @@ class DemoRenderer:
             pb = self._s((b.box[:2] + b.box[2:]) / 2).astype(int)
             cv2.line(view, tuple(pa), tuple(pb), color, 3, cv2.LINE_AA)
             mid = (pa + pb) // 2
-            draw_label(view, f"SWAP {assessment.level} {assessment.risk:.2f}", (mid[0] - 50, mid[1] - 8), color, 0.45,
-                       text_color=INK)
+            draw_label(view, f"POSSIBLE ID CONFUSION ({assessment.level} {assessment.risk:.2f})",
+                       (mid[0] - 90, mid[1] - 8), color, 0.45, text_color=INK)
 
         draw_label(view, SOURCE_LABELS.get(self.source, self.source.upper()), (10, 30),
                    STATUS["critical"] if self.source == "synthetic" else (42, 120, 214), 0.6)
-        panel = self._panel(output, warnings, premortem_scores)
+        self._draw_live_counts(view, output)
+        panel = self._panel(output, warnings, premortem_scores, snapshots)
         return np.concatenate([view, panel], axis=1)
 
-    def _panel(self, output: FrameOutput, warnings: list, premortem_scores: dict[int, float]) -> np.ndarray:
+    @staticmethod
+    def _draw_live_counts(view: np.ndarray, output: FrameOutput) -> None:
+        """Top-right HUD: objects tracked IN THIS FRAME (confirmed tracks output now), by inference-time class.
+
+        Counts are per frame, not cumulative unique identities; ghosts (currently unseen) are listed separately.
+        """
+        counts: dict[int, int] = {}
+        for track in output.tracks:
+            counts[int(track.object_class)] = counts.get(int(track.object_class), 0) + 1
+        shown = {cls for cls, _ in HUD_CLASSES}
+        rows = [(name, counts.get(cls, 0)) for cls, name in HUD_CLASSES]
+        other = sum(n for cls, n in counts.items() if cls not in shown)
+        if other:
+            rows.append(("Other", other))
+        n_ghosts = sum(s.state == "ghost" for s in output.snapshots)
+        font, scale = cv2.FONT_HERSHEY_SIMPLEX, 0.52
+        lines = [("LIVE TRACKS (this frame)", 0.5, (255, 255, 255))]
+        lines += [(f"{name}: {n}", scale, (235, 235, 235)) for name, n in rows]
+        lines += [(f"Active tracks: {len(output.tracks)}", scale, (255, 255, 255)),
+                  (f"Ghosts (unseen): {n_ghosts}", 0.45, (190, 190, 190))]
+        width = max(cv2.getTextSize(t, font, s, 1)[0][0] for t, s, _ in lines) + 24
+        line_height = 24
+        x2, y1 = view.shape[1] - 12, 12
+        x1, y2 = x2 - width, y1 + 14 + line_height * len(lines)
+        # Dark translucent backing keeps the text readable on bright sky and dark road alike.
+        region = view[y1:y2, x1:x2]
+        view[y1:y2, x1:x2] = (region * 0.35 + np.array([20, 20, 24]) * 0.65).astype(np.uint8)
+        y = y1 + 8
+        for i, (text, s, colour) in enumerate(lines):
+            y += line_height
+            cv2.putText(view, text, (x1 + 12, y - 6), font, s, colour, 1, cv2.LINE_AA)
+            if i == 0:
+                cv2.line(view, (x1 + 12, y + 2), (x2 - 12, y + 2), (120, 120, 120), 1, cv2.LINE_AA)
+            if text.startswith("Active tracks"):
+                cv2.line(view, (x1 + 12, y - line_height + 4), (x2 - 12, y - line_height + 4), (90, 90, 90), 1)
+
+    def _panel(self, output: FrameOutput, warnings: list, premortem_scores: dict[int, float],
+               snapshots: dict | None = None) -> np.ndarray:
+        snapshots = snapshots or {}
+
+        def name(track_id: int) -> str:
+            snapshot = snapshots.get(track_id)
+            return track_label(snapshot.object_class, track_id) if snapshot is not None else f"Track {track_id}"
+
         style = self.style
         panel = np.full((style.view_height, style.panel_width, 3), PANEL_BG, dtype=np.uint8)
         width = style.panel_width - 30
@@ -161,8 +219,13 @@ class DemoRenderer:
             (f"  mean compensation {np.mean(shifts) if shifts else 0:.1f} px/frame", INK, 0.45),
             ("", INK, 0.3), ("SwapRadar", INK, 0.6),
         ]
-        lines += [(a.explain(), STATUS["critical"] if a.level == "HIGH" else (160, 110, 0), 0.42)
-                  for a in warnings[:3]] or [("no swap warnings", MUTED, 0.42)]
+        for a in warnings[:3]:
+            colour = STATUS["critical"] if a.level == "HIGH" else (160, 110, 0)
+            reasons = a.explain().split(" — ", 1)[1] if " — " in a.explain() else ""
+            lines.append((f"POSSIBLE ID CONFUSION: {name(a.track_a)} ↔ {name(a.track_b)}", colour, 0.42))
+            lines.append((f"  swap risk {a.level} {a.risk:.2f}" + (f" — {reasons}" if reasons else ""), colour, 0.42))
+        if not warnings:
+            lines.append(("no swap warnings", MUTED, 0.42))
         lines += [("", INK, 0.3), ("PreMortem (ML failure prediction)", INK, 0.6)]
         if self.premortem_note:
             lines.append((f"model {self.premortem_note} - not validated here", MUTED, 0.42))
@@ -170,7 +233,8 @@ class DemoRenderer:
             lines.append(("model not loaded", MUTED, 0.42))
         else:
             risky = sorted(((p, t) for t, p in premortem_scores.items() if p >= self.premortem_threshold), reverse=True)
-            lines += [(f"Track {t}: elevated failure probability {p:.2f}", (180, 80, 40), 0.42) for p, t in risky[:3]]
+            lines += [(f"{name(t)}: elevated failure probability {p:.2f}", (180, 80, 40), 0.42)
+                      for p, t in risky[:3]]
             if not risky:
                 lines.append((f"no track above threshold {self.premortem_threshold:.2f}", MUTED, 0.42))
         lines += [("", INK, 0.3), ("LinkLens (why this link?)", INK, 0.6)]

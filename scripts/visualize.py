@@ -91,16 +91,27 @@ def main() -> None:
                         help="synthetic sequence indices (default: first two of the test split)")
     parser.add_argument("--no-video", action="store_true")
     parser.add_argument("--detector", choices=["simulated", "yolo"], default=None, help="override detector type")
+    parser.add_argument("--segments", nargs="+", default=None, help="waymo: segment names to render")
+    parser.add_argument("--vis-dir-name", default=None,
+                        help="sub-folder of outputs/visualizations for key frames/charts (keeps demos from overwriting "
+                             "each other); default derives from source/detector/GT filter")
+    parser.add_argument("--no-report-charts", action="store_true",
+                        help="skip charts built from an evaluation report (use when rendering a segment that the "
+                             "default report does not describe)")
     args = parser.parse_args()
     setup_logging()
     context = ExperimentContext.load(source=args.source)
     if args.detector:
         context.dataset["detector"]["type"] = args.detector
+    if args.segments:
+        context.dataset["waymo"]["segments"] = args.segments
     tag = context.source
     if context.source == "waymo":  # real-data figures go to their own folder; synthetic figures are never overwritten
         tag = f"waymo_{context.dataset['detector']['type']}_gt{int(context.dataset['waymo']['gt_min_box_height_px'])}px"
     out_dir = context.output_dir
     vis_dir = out_dir / "visualizations" / (tag if context.source != "synthetic" else "")
+    if args.vis_dir_name:
+        vis_dir = out_dir / "visualizations" / args.vis_dir_name
     video_dir = out_dir / "videos"
     vis_dir.mkdir(parents=True, exist_ok=True)
     video_dir.mkdir(parents=True, exist_ok=True)
@@ -149,7 +160,9 @@ def main() -> None:
     if context.source == "synthetic" or turning[0].inputs[0].world_from_vehicle is not None:
         figures.append(motionguard_comparison(context, turning[0], vis_dir / "motionguard_prediction_iou.png"))
     report_path = out_dir / "metrics" / f"evaluation_{tag}.json"
-    if report_path.exists():
+    if args.no_report_charts:
+        logger.info("Skipping report-based charts (--no-report-charts).")
+    elif report_path.exists():
         report = load_json(report_path)
         figures += [dashboard.ablation_chart(report, vis_dir / "ablation.png"),
                     dashboard.gap_recovery_chart(report, vis_dir / "ghosttrack_gap_recovery.png"),

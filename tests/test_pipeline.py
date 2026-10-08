@@ -54,3 +54,24 @@ def test_renderer_produces_labelled_frame(short_sequence):
 def test_config_paths_resolve_to_project_root():
     assert resolve_path("data/waymo").is_absolute()
     assert resolve_path("data/waymo").parent.name == "data"
+
+
+def test_labels_use_inference_class_and_rendering_does_not_touch_tracker_state(short_sequence):
+    import copy
+
+    from trackguard.visualization.renderer import track_label
+
+    assert track_label(1, 17) == "VEHICLE #17" and track_label(2, 8) == "PEDESTRIAN #8"
+    assert track_label(4, 4) == "CYCLIST #4" and track_label(0, 3) == "OBJECT #3"
+    detections = compute_detections(short_sequence, {"type": "simulated"})
+    result = run_inference(short_sequence.inputs, short_sequence.camera, 10.0, detections,
+                           TrackerConfig.from_dict(load_config("tracker")), swap_radar=SwapRadar())
+    renderer = DemoRenderer((1920, 1280), "synthetic", "simulated", 10.0,
+                            RenderStyle(view_width=624, view_height=416, panel_width=320))
+    output = result.outputs[30]
+    before = copy.deepcopy([(t.track_id, t.object_class, tuple(t.box)) for t in output.tracks])
+    snapshots_before = copy.deepcopy([(s.track_id, s.state, s.object_class) for s in output.snapshots])
+    renderer.render(short_sequence.inputs[30].load_image(), output, result.swap_assessments[30], {},
+                    result.ghost_events)
+    assert [(t.track_id, t.object_class, tuple(t.box)) for t in output.tracks] == before
+    assert [(s.track_id, s.state, s.object_class) for s in output.snapshots] == snapshots_before
