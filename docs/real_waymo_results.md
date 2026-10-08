@@ -206,7 +206,12 @@ compensation. Lens distortion (k2 = −0.34) is ignored.
 `outputs/visualizations/waymo_yolo_gt12px/` (key frames: normal tracking, ghost with uncertainty ellipse, ghost
 recovery, SwapRadar HIGH warning, PreMortem risk, LinkLens explanation; charts). Every frame is labelled
 "WAYMO OPEN DATASET", the detector is named, and PreMortem is marked "trained on SYNTHETIC data – not validated here".
-These images/videos contain Waymo imagery and are **not committed to git** (Waymo licence: no redistribution).
+A second demo renders segment `9265793588137545201_2981_960_3001_960` (residential street, vehicles and pedestrians)
+with the same configuration (`--segments 9265793588137545201_2981_960_3001_960 --vis-dir-name
+9265793588137545201_2981_960_3001_960_yolo --no-report-charts`). Tracks are labelled with their inference-time class and
+persistent ID (e.g. `VEHICLE #17`) and a per-frame live-track counter is shown.
+These images/videos contain Waymo imagery and are **not committed to git or attached to releases** (Waymo licence §2:
+modified data may only be shared with registered users; see README → Demonstrations).
 
 ## 7. What this does and does not show
 Shows: the full TRACKGUARD pipeline runs on real Waymo v2 data with a real detector; the loader, calibration

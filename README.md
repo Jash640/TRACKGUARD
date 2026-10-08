@@ -20,8 +20,63 @@ PreMortem's failure probabilities and LinkLens's explanation of a contested asso
 
 ---
 
+## 🎥 Demonstrations
+
+Every frame of every demo carries its data-source label (`SYNTHETIC DATA (not Waymo)` or `WAYMO OPEN DATASET`). Tracks
+are labelled with the **class the tracker holds at inference time** (from the detector, never from ground truth) and
+their **persistent tracker ID**, e.g. `VEHICLE #17`, `PEDESTRIAN #8`, `CYCLIST #4` ("VEHICLE" covers the detector's car,
+truck, bus and motorcycle classes). A *LIVE TRACKS (this frame)* box counts the objects tracked in the current frame;
+the side panel shows SwapRadar, PreMortem and LinkLens.
+
+### Synthetic demonstrations
+
+Rendered from the project's own synthetic driving world (no Waymo imagery), held-out **test** sequences, simulated
+GT-derived detections (labelled as such in the video). 20 s, 200 frames, 10 fps, 1808×832, H.264. Full videos are
+attached to the GitHub release
+[**TRACKGUARD v1.0 — Demonstrations**](https://github.com/Jash640/TRACKGUARD/releases/tag/v1.0).
+
+| Demo | Preview (4 s, camera view) | What it shows |
+|---|---|---|
+| **1. Synthetic Crosswalk** — [▶ full video (MP4, 3.4 MB)](https://github.com/Jash640/TRACKGUARD/releases/download/v1.0/TRACKGUARD_Synthetic_Crosswalk.mp4) | <img src="docs/media/preview_synthetic_crosswalk.gif" width="360" alt="Synthetic crosswalk preview"> | Ego vehicle slows, stops at a crosswalk and pulls away while pedestrians cross in both directions. Persistent IDs for vehicles and pedestrians (33 identities); **GhostTrack** ghosts with uncertainty ellipses and 46 identity recoveries after gaps of ≥ 3 frames; **SwapRadar** warnings as pedestrians cross (30 frames, 4 HIGH); **PreMortem** risk tags; **LinkLens** explanations. No turning in this sequence. |
+| **2. Synthetic Turning** — [▶ full video (MP4, 3.6 MB)](https://github.com/Jash640/TRACKGUARD/releases/download/v1.0/TRACKGUARD_Synthetic_Turning.mp4) | <img src="docs/media/preview_synthetic_turning.gif" width="360" alt="Synthetic turning preview"> | Ego vehicle drives through a curve (up to 8 °/s for ~7 s): **MotionGuard** ego-motion compensation (ego speed, yaw rate and mean correction in the panel); vehicles, pedestrians and cyclists (55 identities); **GhostTrack** recoveries (51 after gaps of ≥ 3 frames); **SwapRadar** warnings (48 frames, 7 HIGH); **PreMortem** risk tags; **LinkLens** explanations. |
+
+PreMortem in these videos is the synthetic-trained model on unseen synthetic test sequences.
+
+### Real-world evaluation — Waymo
+
+Two demonstrations were rendered from the real five-segment Waymo evaluation (YOLOv8m detections, FRONT camera, the
+identical TRACKGUARD configuration):
+
+| Demo | Segment (Waymo v2.0.1 validation) | Content |
+|---|---|---|
+| Real Waymo demo 1 | `10203656353524179475_7625_000_7645_000` | fast arterial road with a construction zone; ghosts, swap warning, recoveries |
+| Real Waymo demo 2 | `9265793588137545201_2981_960_3001_960` | residential street with vehicles and pedestrians; ghosts, a HIGH swap warning, a 12-frame identity recovery |
+
+> Real Waymo demonstrations were generated locally for evaluation and presentation. The repository does not
+> redistribute Waymo imagery or derived video artifacts. The source data is obtained directly from the
+> [Waymo Open Dataset](https://waymo.com/open) under its applicable terms.
+
+Why: the [Waymo Dataset License Agreement for Non-Commercial Use](https://waymo.com/open/terms) allows only *small
+extracts for illustration in research publications* (§2a) and distribution of modified data *only to people who have
+registered and accepted the terms* (§2b). A rendered 20-second camera sequence is a modification of the dataset, and a
+GitHub repository or release cannot restrict access to registered users, so these videos are not uploaded here.
+Anyone with Waymo access can regenerate them exactly:
+
+```bash
+python scripts/visualize.py --source waymo --detector yolo --segments 10203656353524179475_7625_000_7645_000
+python scripts/visualize.py --source waymo --detector yolo --segments 9265793588137545201_2981_960_3001_960 \
+    --vis-dir-name 9265793588137545201_2981_960_3001_960_yolo --no-report-charts
+```
+
+**Attribution.** This software and its real-data results were made using the Waymo Open Dataset, provided by Waymo
+LLC under the Waymo Dataset License Agreement for Non-Commercial Use, available at
+[waymo.com/open/terms](https://waymo.com/open/terms), and your access and use of such work are governed by the terms
+and conditions therein.
+
+---
+
 ## Contents
-1. [Motivation](#1-motivation) · 2. [Problem statement](#2-problem-statement) · 3. [Dataset](#3-dataset) ·
+[Demonstrations](#-demonstrations) · 1. [Motivation](#1-motivation) · 2. [Problem statement](#2-problem-statement) · 3. [Dataset](#3-dataset) ·
 4. [Baseline tracker](#4-baseline-tracker) · 5. [GhostTrack](#5-ghosttrack--identity-through-disappearance) ·
 6. [SwapRadar](#6-swapradar--detecting-possible-id-mix-ups) · 7. [PreMortem](#7-premortem--predicting-tracking-failure) ·
 8. [LinkLens](#8-linklens--explaining-tracking-decisions) · 9. [MotionGuard](#9-motionguard-supporting-technology) ·
