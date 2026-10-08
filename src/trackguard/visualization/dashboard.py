@@ -70,10 +70,12 @@ def gap_recovery_chart(report: dict, path: Path) -> Path:
     for variant, color in VARIANT_COLORS.items():
         table = report["ghosttrack"][variant]["gap_recovery"]
         buckets = [b for b in table if b != "all"]
-        rates = [table[b]["recovery_rate"] for b in buckets]
+        # Buckets without any disappearance (possible on a single real segment) are null in the JSON.
+        rates = np.array([np.nan if table[b]["recovery_rate"] is None else table[b]["recovery_rate"] for b in buckets])
         x = np.arange(len(buckets))
         ax.plot(x, rates, color=color, linewidth=2, marker="o", markersize=7)
-        anchor = 3 if variant == DEFAULT else 4
+        finite = np.flatnonzero(np.isfinite(rates))
+        anchor = int(finite[finite <= (3 if variant == DEFAULT else 4)].max()) if finite.size else 0
         ax.annotate(variant.replace("_", " "), (x[anchor], rates[anchor]), textcoords="offset points",
                     xytext=label_offsets[variant], fontsize=8, color=INK)
     ax.set_xticks(x, [f"{b} frames" for b in buckets])
@@ -94,6 +96,8 @@ def lead_time_chart(report: dict, path: Path) -> Path:
         ax.hist(values, bins=bins, color=color, rwidth=0.85)
         ax.set_xlabel("frames before the event (10 frames = 1 s)", color=INK)
         ax.set_ylabel("warned events", color=INK)
+        if not values:
+            ax.text(0.5, 0.5, "no warned events on this data", transform=ax.transAxes, ha="center", color=MUTED)
         ax.text(0.98, 0.92, f"n={len(values)}, median {np.median(values) if values else float('nan'):.0f}",
                 transform=ax.transAxes, ha="right", fontsize=9, color=INK)
         ax.yaxis.set_major_locator(MaxNLocator(integer=True))

@@ -55,5 +55,12 @@ PreMortem AUROC/PR-AUC/precision/recall/Brier/lead time, LinkLens fidelity and c
 simplifications; no appearance features; SwapRadar is heuristic with low precision; PreMortem must be retrained for a
 new detector; MotionGuard assumes flat ground; small number of rare events in the test set.
 
+**What happened on real Waymo data?** We ran everything on one real 20-second Waymo segment. The pipeline works
+end to end. Accuracy is low mainly because the detector (YOLOv8m) finds only about a third of Waymo's labels — many
+are tiny or hidden. MotionGuard clearly helps on the real car driving at 65 km/h. GhostTrack did not help overall on
+this segment. SwapRadar and PreMortem rankings carried over (AUROC ~0.7–0.8) but PreMortem's probabilities, learned on
+synthetic data, are not calibrated for real data. LinkLens explanations were exact. One segment is not enough to
+claim TRACKGUARD beats a strong baseline on real data, and we don't.
+
 **Key numbers (synthetic test set).** IDF1 0.741 vs 0.675 (ByteTrack) and 0.735 (strong baseline, better on 11/12
 sequences); MOTA 0.625 vs 0.595; ID switches 104 vs 182.

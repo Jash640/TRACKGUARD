@@ -16,6 +16,7 @@ Usage:  python scripts/evaluate.py [--source synthetic|waymo] [--split test]
 from __future__ import annotations
 
 import argparse
+import json
 import time
 from collections import defaultdict
 
@@ -30,11 +31,12 @@ from trackguard.evaluation.failure_analysis import (
     ghost_reconnection_quality,
 )
 from trackguard.evaluation.ground_truth import match_sequence
-from trackguard.evaluation.metrics import TrackingCounts, compute_counts
+from trackguard.evaluation.metrics import TrackingCounts, compute_counts, detection_quality
 from trackguard.experiment import ExperimentContext
 from trackguard.premortem.failure_labels import build_failure_labels
 from trackguard.premortem.failure_model import PreMortemModel, PreMortemPredictor
 from trackguard.premortem.feature_builder import FEATURE_NAMES, sequence_features
+from trackguard.utils.config import deep_merge
 from trackguard.utils.io import save_json
 from trackguard.utils.logging import get_logger, setup_logging
 
@@ -136,6 +138,23 @@ def write_markdown(report: dict, path) -> None:
              f"· {report['num_sequences']} sequences, {report['num_frames']} frames.*", ""]
     if source == "SYNTHETIC":
         lines += ["> These numbers come from the synthetic world generator, NOT from the Waymo Open Dataset.", ""]
+    if source == "WAYMO":
+        lines += [f"> REAL Waymo Open Dataset data: {report['num_sequences']} segment(s) — "
+                  + "; ".join(report["sequences"]) + ".",
+                  f"> GT boxes shorter than {report['gt_min_box_height_px']} px are excluded (0 = all labels kept).",
+                  "> With a single segment there is no train/test split on Waymo: tracker settings come from the "
+                  "synthetic experiments unchanged, and PreMortem is the SYNTHETIC-trained model applied to real data "
+                  "(cross-domain transfer test). Rare-event statistics rest on very few events.", ""]
+    if report.get("tracker_override_posthoc"):
+        lines += [f"> **POST-HOC SENSITIVITY RUN** — tracker settings {report['tracker_override_posthoc']} were chosen "
+                  "after seeing results on this same data. Optimistic; not a fair test result.", ""]
+    dq = report["detection_quality"]
+    lines += ["## Detector quality (before tracking)", "",
+              f"- precision {dq['precision']:.3f}, recall {dq['recall']:.3f} at IoU 0.5 "
+              f"({dq['detections']} detections, {dq['gt_boxes']} GT boxes); median score TP "
+              f"{dq['median_score_true_positive']:.2f} / FP {dq['median_score_false_positive']:.2f}",
+              "- recall by GT box height: " + ", ".join(
+                  f"{k}: {v['recall']:.2f} (n={v['gt_boxes']})" for k, v in dq["recall_by_gt_height"].items()), ""]
     lines += ["## Tracking (all variants)", "", "| variant | " + " | ".join(TABLE_METRICS) + " |",
               "|---|" + "---|" * len(TABLE_METRICS)]
     for variant, metrics in report["tracking"].items():
@@ -167,7 +186,7 @@ def write_markdown(report: dict, path) -> None:
               f"positive rate {swap['risk_score']['positive_rate']:.4f})"]
     if "premortem" in report["main"]:
         pm = report["main"]["premortem"]
-        lines += ["", f"## PreMortem (ML: {pm['model']})", "",
+        lines += ["", f"## PreMortem (ML: {pm['model']}, trained on SYNTHETIC train split)", "",
                   f"- samples {pm['samples']}, positives {pm['positives']}",
                   f"- AUROC {pm['auroc']:.3f}, PR-AUC {pm['pr_auc']:.3f} (positive rate {pm['positive_rate']:.3f})",
                   f"- at threshold {pm['threshold']:.3f}: precision {pm['precision']:.3f}, recall {pm['recall']:.3f}, "
@@ -196,9 +215,26 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--source", default=None)
     parser.add_argument("--split", default="test", help="synthetic split to evaluate (ignored for waymo)")
+    parser.add_argument("--detector", choices=["simulated", "yolo"], default=None, help="override detector type")
+    parser.add_argument("--gt-min-height", type=float, default=None, help="waymo: override GT min box height (px)")
+    parser.add_argument("--tracker-override", default=None,
+                        help='JSON merged into configs/tracker.yaml, e.g. \'{"new_track_threshold": 0.4}\'. '
+                             "Results are tagged POST-HOC: settings chosen after seeing the evaluation data.")
     args = parser.parse_args()
     setup_logging()
     context = ExperimentContext.load(source=args.source)
+    if args.detector:
+        context.dataset["detector"]["type"] = args.detector
+    if args.gt_min_height is not None:
+        context.dataset["waymo"]["gt_min_box_height_px"] = args.gt_min_height
+    override = json.loads(args.tracker_override) if args.tracker_override else None
+    if override:
+        context.tracker = deep_merge(context.tracker, override)
+    tag = context.source
+    if context.source == "waymo":  # real-data runs never overwrite each other or the synthetic results
+        tag = f"waymo_{context.dataset['detector']['type']}_gt{int(context.dataset['waymo']['gt_min_box_height_px'])}px"
+    if override:
+        tag += "_posthoc"
     start = time.time()
     sequences = context.sequences(args.split if context.source == "synthetic" else None)
     if any(s.ground_truth is None for s in sequences):
@@ -211,15 +247,22 @@ def main() -> None:
         "split": args.split if context.source == "synthetic" else "all segments",
         "num_sequences": len(sequences), "num_frames": int(sum(len(s) for s in sequences)),
         "sequences": [s.describe() for s in sequences],
+        "gt_min_box_height_px": (context.dataset["waymo"].get("gt_min_box_height_px") if context.source == "waymo"
+                                 else context.dataset["synthetic"].get("min_box_height_px")),
+        "detector_config": context.dataset["detector"].get(context.dataset["detector"]["type"], {}),
+        "detection_quality": detection_quality([g for s in sequences for g in s.ground_truth],
+                                               [d for s in sequences for d in context.detections(s)],
+                                               context.experiment["evaluation"]["iou_threshold"]),
+        "tracker_override_posthoc": override,
         "tracking": tracking, "paired_comparison": paired_comparison(per_sequence, main_variant),
         "per_sequence_idf1": per_sequence, "ghosttrack": recovery,
         "main": evaluate_main_variant(context, sequences),
         "runtime_s": round(time.time() - start, 1),
     }
     metrics_dir = context.output_dir / "metrics"
-    save_json(report, metrics_dir / f"evaluation_{context.source}.json")
-    write_markdown(report, metrics_dir / f"summary_{context.source}.md")
-    logger.info("Wrote %s", metrics_dir / f"summary_{context.source}.md")
+    save_json(report, metrics_dir / f"evaluation_{tag}.json")
+    write_markdown(report, metrics_dir / f"summary_{tag}.md")
+    logger.info("Wrote %s", metrics_dir / f"summary_{tag}.md")
 
 
 if __name__ == "__main__":

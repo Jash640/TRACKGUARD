@@ -90,11 +90,18 @@ def main() -> None:
     parser.add_argument("--sequences", type=int, nargs="*", default=None,
                         help="synthetic sequence indices (default: first two of the test split)")
     parser.add_argument("--no-video", action="store_true")
+    parser.add_argument("--detector", choices=["simulated", "yolo"], default=None, help="override detector type")
     args = parser.parse_args()
     setup_logging()
     context = ExperimentContext.load(source=args.source)
+    if args.detector:
+        context.dataset["detector"]["type"] = args.detector
+    tag = context.source
+    if context.source == "waymo":  # real-data figures go to their own folder; synthetic figures are never overwritten
+        tag = f"waymo_{context.dataset['detector']['type']}_gt{int(context.dataset['waymo']['gt_min_box_height_px'])}px"
     out_dir = context.output_dir
-    vis_dir, video_dir = out_dir / "visualizations", out_dir / "videos"
+    vis_dir = out_dir / "visualizations" / (tag if context.source != "synthetic" else "")
+    video_dir = out_dir / "videos"
     vis_dir.mkdir(parents=True, exist_ok=True)
     video_dir.mkdir(parents=True, exist_ok=True)
 
@@ -114,7 +121,8 @@ def main() -> None:
         predictor = PreMortemPredictor(model, size, sequence.frame_rate_hz) if model else None
         result = context.run(sequence, premortem=predictor)
         renderer = DemoRenderer(size, sequence.source, context.detection_source, sequence.frame_rate_hz,
-                                premortem_threshold=predictor.threshold if predictor else None)
+                                premortem_threshold=predictor.threshold if predictor else None,
+                                premortem_note="" if sequence.source == "synthetic" else "trained on SYNTHETIC data")
         keyframes = choose_keyframes(result)
         frames = []
         for index, (frame, output) in enumerate(zip(sequence.inputs, result.outputs)):
@@ -130,7 +138,8 @@ def main() -> None:
                 if key == index:
                     cv2.imwrite(str(vis_dir / f"keyframe_{sequence.name}_{name}.png"), rendered[:, :, ::-1])
         if frames:
-            video_path = video_dir / f"demo_{sequence.name}.mp4"
+            suffix = "" if sequence.source == "synthetic" else f"_{context.dataset['detector']['type']}"
+            video_path = video_dir / f"demo_{sequence.name}{suffix}.mp4"
             write_video(frames, video_path, sequence.frame_rate_hz)
             logger.info("Wrote %s (%d frames)", video_path, len(frames))
         logger.info("Key frames for %s: %s", sequence.name, keyframes)
@@ -139,7 +148,7 @@ def main() -> None:
     turning = [s for s in sequences if s.metadata.get("scenario") == "turning"] or sequences
     if context.source == "synthetic" or turning[0].inputs[0].world_from_vehicle is not None:
         figures.append(motionguard_comparison(context, turning[0], vis_dir / "motionguard_prediction_iou.png"))
-    report_path = out_dir / "metrics" / f"evaluation_{context.source}.json"
+    report_path = out_dir / "metrics" / f"evaluation_{tag}.json"
     if report_path.exists():
         report = load_json(report_path)
         figures += [dashboard.ablation_chart(report, vis_dir / "ablation.png"),
@@ -148,7 +157,7 @@ def main() -> None:
         calibration = dashboard.calibration_chart(report, vis_dir / "premortem_calibration.png")
         if calibration:
             figures.append(calibration)
-        summary = (out_dir / "metrics" / f"summary_{context.source}.md").read_text(encoding="utf-8")
+        summary = (out_dir / "metrics" / f"summary_{tag}.md").read_text(encoding="utf-8")
         dashboard.write_index_html(figures, summary, vis_dir / "index.html")
     else:
         logger.warning("No %s — run scripts/evaluate.py for the result charts.", report_path)

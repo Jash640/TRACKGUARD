@@ -17,11 +17,12 @@ synthetic:
 waymo:
   # Root of the Waymo Open Dataset v2 (Parquet). Set the env var or replace the value.
   data_root: ${WAYMO_DATA_ROOT:data/waymo}
-  split: validation
+  split: validation        # layout <split>/<component>/<seg>.parquet or <split>/<seg>/<component>/<seg>.parquet
   camera: FRONT
   segments: []             # empty -> every segment found under <data_root>/<split>/camera_box/
   load_images: true        # needs the camera_image component (large); false = boxes/poses only
   max_frames: null         # null = whole segment; verified from timestamps when loading
+  gt_min_box_height_px: 12 # evaluate on labels >= 12 px tall (same rule as synthetic GT); 0 = all labels
   object_types: [1, 2, 4]  # Waymo BoxType: 1 VEHICLE, 2 PEDESTRIAN, 4 CYCLIST
 
 sample:
@@ -44,5 +45,5 @@ detector:
     false_positives_per_frame: 0.4
     seed: 0
   yolo:
-    weights: yolov8n.pt
+    weights: yolov8m.pt    # chosen a priori (small distant objects in 1920x1280 frames); not tuned on test data
     image_size: 1280

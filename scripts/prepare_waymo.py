@@ -25,11 +25,14 @@ def inspect(root: Path, split: str) -> None:
     split_dir = root / split
     if not split_dir.is_dir():
         return
-    for component_dir in sorted(p for p in split_dir.iterdir() if p.is_dir()):
-        files = sorted(component_dir.glob("*.parquet"))
-        if files:
-            print(f"\n[{component_dir.name}] schema of {files[0].name}:")
-            for column in wl.read_schema(files[0]):
+    for segment in wl.find_segments(root, split)[:1]:
+        for component in ("camera_box", "camera_calibration", "vehicle_pose", "camera_image"):
+            path = wl.component_path(root, split, component, segment)
+            if not path.exists():
+                print(f"\n[{component}] missing for {segment}")
+                continue
+            print(f"\n[{component}] schema of {path.relative_to(root)}:")
+            for column in wl.read_schema(path):
                 print(f"   {column}")
 
 

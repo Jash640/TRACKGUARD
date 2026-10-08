@@ -50,7 +50,12 @@ Honest record of the decisions that shaped the final configuration.
   before had p ≥ threshold. Lead time is therefore capped at 10 frames.
 * LinkLens: replay = recompute each stage from the stored cues and compare to the tracker's decisions.
 
-## 6. What changes with real Waymo data
+## 6. Real Waymo validation (done for one segment — see real_waymo_results.md)
+Protocol fixed before running: tracker config unchanged from synthetic; YOLOv8m chosen a priori; GT ≥ 12 px plus an
+all-labels run; synthetic-trained PreMortem applied as a transfer test; GT-derived detections as a control; one
+post-hoc threshold sensitivity run, labelled as such.
+
+## 7. Steps for additional Waymo segments
 1. Place files as described in `data/README.md`; run `prepare_waymo.py --inspect --check`.
 2. Choose detections: `detector.type: yolo` (needs `camera_image`) or `simulated` (GT-derived, must be labelled so).
 3. Run `evaluate.py --source waymo`. To train PreMortem on Waymo, several segments are needed; split by segment.

@@ -232,3 +232,41 @@ def compute_counts(matching: SequenceMatching) -> TrackingCounts:
     _identity_counts(matching, counts)
     _hota_counts(matching, counts)
     return counts
+
+
+def detection_quality(gt_frames: list, detections: list, iou_threshold: float = 0.5) -> dict[str, object]:
+    """How good were the detector's boxes (before tracking)? One-to-one Hungarian matching per frame.
+
+    Recall is also broken down by GT box height so far/small-object misses are visible.
+    """
+    tp = fp = fn = 0
+    by_height: dict[str, list[int]] = {}
+    bands = [(0, 12), (12, 25), (25, 50), (50, 100), (100, 10_000)]
+    tp_scores, fp_scores = [], []
+    for gt, dets in zip(gt_frames, detections):
+        ious = iou_matrix(gt.boxes, dets.boxes)
+        matched_gt, matched_det = set(), set()
+        if ious.size:
+            rows, cols = linear_sum_assignment(-ious)
+            for r, c in zip(rows, cols):
+                if ious[r, c] >= iou_threshold:
+                    matched_gt.add(r)
+                    matched_det.add(c)
+        tp += len(matched_gt)
+        fn += len(gt) - len(matched_gt)
+        fp += len(dets) - len(matched_det)
+        tp_scores += [float(dets.scores[c]) for c in matched_det]
+        fp_scores += [float(dets.scores[c]) for c in range(len(dets)) if c not in matched_det]
+        heights = gt.boxes[:, 3] - gt.boxes[:, 1]
+        for i, h in enumerate(heights):
+            for low, high in bands:
+                if low <= h < high:
+                    entry = by_height.setdefault(f"{low}-{high if high < 10_000 else 'inf'}px", [0, 0])
+                    entry[0] += i in matched_gt
+                    entry[1] += 1
+    return {
+        "gt_boxes": tp + fn, "detections": tp + fp, "precision": tp / max(tp + fp, 1), "recall": tp / max(tp + fn, 1),
+        "recall_by_gt_height": {k: {"recall": v[0] / v[1], "gt_boxes": v[1]} for k, v in by_height.items()},
+        "median_score_true_positive": float(np.median(tp_scores)) if tp_scores else float("nan"),
+        "median_score_false_positive": float(np.median(fp_scores)) if fp_scores else float("nan"),
+    }

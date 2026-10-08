@@ -75,15 +75,25 @@ def _parquet():
 
 
 def component_path(data_root: str | Path, split: str, component: str, segment: str) -> Path:
+    """Path of one component file. Two layouts are accepted:
+
+    * bucket layout      ``<split>/<component>/<segment>.parquet``
+    * per-segment layout ``<split>/<segment>/<component>/<segment>.parquet`` (how our segment was downloaded)
+    """
+    per_segment = Path(data_root) / split / segment / component / f"{segment}.parquet"
+    if per_segment.exists():
+        return per_segment
     return Path(data_root) / split / component / f"{segment}.parquet"
 
 
 def find_segments(data_root: str | Path, split: str) -> list[str]:
-    """Segment names that have the required ``camera_box`` component."""
-    box_dir = Path(data_root) / split / "camera_box"
-    if not box_dir.is_dir():
+    """Segment names that have the required ``camera_box`` component (either layout)."""
+    split_dir = Path(data_root) / split
+    if not split_dir.is_dir():
         return []
-    return sorted(path.stem for path in box_dir.glob("*.parquet"))
+    segments = {path.stem for path in (split_dir / "camera_box").glob("*.parquet")}
+    segments |= {path.stem for path in split_dir.glob("*/camera_box/*.parquet") if path.parent.parent.name == path.stem}
+    return sorted(segments)
 
 
 def describe_layout(data_root: str | Path) -> str:
@@ -94,10 +104,13 @@ def describe_layout(data_root: str | Path) -> str:
     lines = [f"Contents of {root}:"]
     for split_dir in sorted(p for p in root.iterdir() if p.is_dir()):
         lines.append(f"  {split_dir.name}/")
-        for component_dir in sorted(p for p in split_dir.iterdir() if p.is_dir()):
-            files = list(component_dir.glob("*.parquet"))
+        for sub_dir in sorted(p for p in split_dir.iterdir() if p.is_dir()):
+            files = list(sub_dir.rglob("*.parquet"))
             size_mb = sum(f.stat().st_size for f in files) / 1e6
-            lines.append(f"    {component_dir.name}/  {len(files)} parquet file(s), {size_mb:.1f} MB")
+            lines.append(f"    {sub_dir.name}/  {len(files)} parquet file(s), {size_mb:.1f} MB")
+            for component_dir in sorted(p for p in sub_dir.iterdir() if p.is_dir()):  # per-segment layout
+                size = sum(f.stat().st_size for f in component_dir.glob("*.parquet")) / 1e6
+                lines.append(f"      {component_dir.name}/  {size:.1f} MB")
     other = [p.name for p in root.iterdir() if p.is_file()]
     if other:
         lines.append(f"  files: {', '.join(sorted(other)[:20])}")
@@ -188,8 +201,13 @@ def load_segment(
     object_types: list[int] | None = None,
     load_images: bool = True,
     max_frames: int | None = None,
+    gt_min_box_height_px: float = 0.0,
 ) -> SequenceData:
-    """Load one Waymo segment as a ``SequenceData`` (source = "waymo")."""
+    """Load one Waymo segment as a ``SequenceData`` (source = "waymo").
+
+    ``gt_min_box_height_px`` drops labelled boxes smaller than this many pixels (Waymo labels objects
+    down to ~4 px, far below what any detector finds); 0 keeps every label.
+    """
     calibration = load_calibration(data_root, split, segment, camera)
     poses = load_poses(data_root, split, segment)
     boxes = load_camera_boxes(data_root, split, segment, camera)
@@ -216,6 +234,8 @@ def load_segment(
         group = grouped.get(ts)
         if group is not None and object_types:
             group = group[group[BOX_COLUMNS["type"]].isin(object_types)]
+        if group is not None and gt_min_box_height_px > 0:
+            group = group[group[BOX_COLUMNS["size_y"]] >= gt_min_box_height_px]
         if group is None or group.empty:
             ground_truth.append(GroundTruthFrame(frame_index, [], np.zeros((0, 4)), np.zeros(0, dtype=int)))
             continue
@@ -232,7 +252,7 @@ def load_segment(
         "segment": segment, "split": split,
         "frame_interval_s": {"median": float(np.median(intervals_s)), "min": float(intervals_s.min()),
                              "max": float(intervals_s.max())},
-        "has_poses": bool(poses), "has_images": bool(images),
+        "has_poses": bool(poses), "has_images": bool(images), "gt_min_box_height_px": gt_min_box_height_px,
     }
     sequence = SequenceData(
         name=segment, source="waymo", frame_rate_hz=frame_rate, camera=calibration,

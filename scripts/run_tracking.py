@@ -39,11 +39,12 @@ def load_sequence(context: ExperimentContext, index: int, segment: str | None):
     cfg = context.dataset["waymo"]
     cfg["data_root"] = str(resolve_path(cfg["data_root"]))
     segments = waymo_loader.find_segments(cfg["data_root"], cfg["split"])
-    name = segment or (segments[index] if index < len(segments) else None)
+    name = segment or (segments[index] if index < len(segments) else (segments[0] if segments else None))
     if name is None:
         raise SystemExit(f"No Waymo segment found under {cfg['data_root']}/{cfg['split']}. See data/README.md.")
     return waymo_loader.load_segment(cfg["data_root"], cfg["split"], name, cfg.get("camera", "FRONT"),
-                                     cfg.get("object_types"), cfg.get("load_images", True), cfg.get("max_frames"))
+                                     cfg.get("object_types"), cfg.get("load_images", True), cfg.get("max_frames"),
+                                     cfg.get("gt_min_box_height_px", 0.0))
 
 
 def main() -> None:

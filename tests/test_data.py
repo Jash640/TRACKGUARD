@@ -113,3 +113,18 @@ def test_simulated_detector_hides_identities_and_degrades_with_occlusion(short_s
     assert p_clear > 0.9 > 0.5 > p_occluded
     again = SimulatedDetector(short_sequence.ground_truth, (1920, 1280), sequence_name=short_sequence.name)
     np.testing.assert_allclose(again.detect(short_sequence.inputs[0]).boxes, detections.boxes)
+
+
+def test_waymo_loader_accepts_per_segment_layout_and_gt_height_filter(tmp_path):
+    _write_waymo_fixture(tmp_path)
+    split = tmp_path / "validation"
+    for component in ("camera_box", "camera_calibration", "vehicle_pose"):  # move to <split>/<seg>/<component>/
+        target = split / "seg_a" / component
+        target.mkdir(parents=True)
+        (split / component / "seg_a.parquet").rename(target / "seg_a.parquet")
+        (split / component).rmdir()
+    assert wl.find_segments(tmp_path, "validation") == ["seg_a"]
+    sequence = wl.load_segment(tmp_path, "validation", "seg_a", object_types=[1, 2, 4])
+    assert sequence.ground_truth[0].object_ids == ["a"]
+    filtered = wl.load_segment(tmp_path, "validation", "seg_a", object_types=[1, 2, 4], gt_min_box_height_px=41)
+    assert filtered.ground_truth[0].object_ids == [] and filtered.ground_truth[2].object_ids == ["a"]  # 40 vs 42 px

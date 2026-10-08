@@ -76,7 +76,8 @@ class ExperimentContext:
                     "See data/README.md for the expected layout.")
             return [waymo_loader.load_segment(cfg["data_root"], cfg["split"], s, cfg.get("camera", "FRONT"),
                                               cfg.get("object_types"), cfg.get("load_images", True),
-                                              cfg.get("max_frames")) for s in segments]
+                                              cfg.get("max_frames"), cfg.get("gt_min_box_height_px", 0.0))
+                    for s in segments]
         if self.source == "sample":
             from trackguard.data.video import load_video_sequence
 

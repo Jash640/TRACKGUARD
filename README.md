@@ -7,12 +7,12 @@
 > become confused, predicts possible tracking failures before they occur, and explains why tracking decisions were
 > made.*
 
-> **Data status — please read.** No Waymo Open Dataset files were available on the development machine, and the
-> dataset requires a licence agreement and an authenticated download, which this project did not perform. **All
-> numbers in this README are measured on SYNTHETIC data** produced by the project's own 3D driving-world generator
-> (`src/trackguard/data/synthetic.py`). The Waymo v2 loader is implemented and tested against files written with
-> the official column names, but it has **not yet been run on real Waymo files**. No Waymo result is reported
-> anywhere in this repository. See [Dataset](#3-dataset) and [`data/README.md`](data/README.md).
+> **Data status — please read.** Two separate experiments are reported and never mixed:
+> * **SYNTHETIC** (§14): 60 generated sequences with a proper train/val/test split — all development, tuning and
+>   PreMortem training happened here.
+> * **REAL WAYMO** (§14b, [`docs/real_waymo_results.md`](docs/real_waymo_results.md)): the full pipeline executed on
+>   **one** real Waymo Open Dataset v2.0.1 validation segment (198 frames) with a real YOLOv8m detector, plus a
+>   GT-derived-detection control. One segment is a validation, not a benchmark.
 
 ![TRACKGUARD demo frame (synthetic)](docs/figures/keyframe_swapradar_warning.png)
 *Synthetic demo frame: tracks 27 and 29 (two pedestrians crossing) get a HIGH SwapRadar warning; the panel shows
@@ -51,15 +51,17 @@ using ego-motion compensation (**MotionGuard**) as supporting technology. Ground
 ## 3. Dataset
 | Source | Status | Used for |
 |---|---|---|
-| **Waymo Open Dataset, Perception v2 (Parquet)** | Loader implemented & unit-tested on files with the official schema; **no real files available, not run** | intended final evaluation |
+| **Waymo Open Dataset, Perception v2.0.1 (Parquet)** | 1 validation segment (`10203656353524179475_7625_000_7645_000`, 198 frames, FRONT camera); schema, frame rate and joins verified from the files | real-data validation (§14b) |
 | **Synthetic** (this repo) | 60 sequences × 200 frames @ 10 Hz (20 s each), 1920×1280 FRONT camera | all development, training, and every reported number |
 | **Sample** video | course clip (phone footage *of* a Waymo car, not an onboard camera) | smoke test of the YOLO image path only; no labels → no metrics |
 
 *Waymo v2* stores each component as a Parquet table per segment. TRACKGUARD needs `camera_box` (2D boxes + object
 IDs → ground truth / GT-derived detections), `camera_calibration` (intrinsics/extrinsics), `vehicle_pose` (ego pose →
 MotionGuard) and optionally `camera_image` (JPEG → YOLO detector, demo video). Column names were taken from the
-official component definitions (`waymo_open_dataset/v2/perception/*.py`); `scripts/prepare_waymo.py --inspect`
-prints the real schema and the loader raises a clear error if it differs. Frame rate and frame count are **measured
+official component definitions (`waymo_open_dataset/v2/perception/*.py`) and **confirmed on the real files**;
+`scripts/prepare_waymo.py --inspect` prints the schema and the loader raises a clear error if it differs. Both the
+bucket layout (`<split>/<component>/<segment>.parquet`) and the per-segment layout
+(`<split>/<segment>/<component>/<segment>.parquet`) are accepted. Frame rate and frame count are **measured
 from the timestamps**, not assumed. The v1 TFRecord format is not supported (it needs TensorFlow, unavailable for
 Apple-Silicon macOS).
 
@@ -275,19 +277,44 @@ reproduces 100 % of the tracker's decisions. Only **3.7 %** of decisions would c
 **57 %** of the decisions at identity switches would (n = 28) — fragile decisions flagged by LinkLens are where
 identity errors concentrate.
 
+## 14b. Results on REAL Waymo data (one segment)
+Full report with all tables: [`docs/real_waymo_results.md`](docs/real_waymo_results.md). Tracker settings unchanged
+from the synthetic study; GT boxes ≥ 12 px; PreMortem = synthetic-trained model (transfer test).
+
+| run | detector P / R | ByteTrack MOTA / IDF1 / IDSW | + MotionGuard | TRACKGUARD full |
+|---|---|---|---|---|
+| **YOLOv8m on real images** | 0.345 / 0.355 | 0.104 / 0.216 / 12 | 0.107 / 0.253 / 8 | 0.117 / 0.250 / 5 |
+| GT-derived detections (control) | 0.973 / 0.578 | 0.400 / 0.480 / 85 | 0.468 / 0.557 / 73 | 0.480 / 0.558 / 83 |
+
+* **Detection limits absolute accuracy:** 44 % of labelled boxes are 12–25 px tall and Waymo labels include objects
+  hidden behind vegetation; YOLOv8m finds about a third of the labels.
+* **MotionGuard** gives the clearest real-data gain (ego at 18 m/s): better prediction overlap and +0.04 / +0.08 IDF1.
+* **GhostTrack** shows no overall benefit over MotionGuard alone on this segment (long-gap recovery 5/12 vs 0/10 in the
+  control, but lower reconnection precision and more ID switches).
+* TRACKGUARD-full vs the strong baseline is within noise on one segment — **no real-data improvement is claimed.**
+* **SwapRadar:** not evaluable with YOLO (no swap-type switches occurred); control: 54 % of swap-type switches warned
+  before they happened, AUROC 0.81 vs 0.63 proximity-only.
+* **PreMortem (transfer):** AUROC 0.70 (YOLO, 14 events) / 0.78 (control); ranking transfers but probabilities are
+  miscalibrated on real data (YOLO Brier 0.126 vs 0.099 constant).
+* **LinkLens:** exact on real data (error ≤ 1e-16, replay consistency 1.000).
+
+Real-data videos/frames are produced locally (`outputs/videos`, `outputs/visualizations/waymo_*`) and are not
+committed because the Waymo licence does not allow redistributing its imagery.
+
 ## 15. Limitations
-* **No real Waymo evaluation yet.** All numbers are synthetic; the synthetic world (box-shaped objects, flat ground,
-  rectangle occlusion, a parametric detector) is far simpler than reality. The Waymo loader is schema-tested, not
-  data-tested.
-* Detections are GT-derived in all reported experiments; with a real detector, accuracy and the failure mix will
-  differ. PreMortem must be **retrained** for a new detector/dataset (its feature importances reflect the synthetic
+* **Real Waymo validation covers a single 20 s segment** (one scene, FRONT camera only); no variance estimate, too few
+  rare events for SwapRadar with YOLO, no Waymo-trained PreMortem. The synthetic world (box-shaped objects, flat
+  ground, rectangle occlusion, a parametric detector) is far simpler than reality.
+* All synthetic experiments and the real-data control use GT-derived detections; the real YOLOv8m run shows that
+  detection, not association, dominates real-data accuracy. PreMortem must be **retrained** for a new detector/dataset (its feature importances reflect the synthetic
   detector).
 * No appearance model: same-size objects that overlap remain hard (SwapRadar warns, it does not resolve).
 * SwapRadar is a hand-designed heuristic with low episode precision; its weights were not learned.
 * MotionGuard assumes flat ground, objects standing on it and no lens distortion; rolling shutter is ignored.
 * LinkLens counterfactuals are local (one stage, one frame); they do not replay the rest of the sequence.
 * Small test set for rare events (24 swap-type switches, 41 identity-switch failures in test) → wide uncertainty.
-* The SAMPLE video in the course folder is bystander footage, so the YOLO path is only smoke-tested.
+* MotionGuard ignores lens distortion (real FRONT k2 = −0.34) and road slope; far objects get rotation-only
+  compensation. ByteTrack thresholds were not re-calibrated for YOLOv8 scores (a post-hoc check did not help).
 
 ## 16. Installation
 ```bash
@@ -300,16 +327,18 @@ Tested with Python 3.11.17 on macOS (Apple M5, CPU).
 
 ## 17. Usage
 ```bash
-pytest                                   # 57 tests
+pytest                                   # 58 tests
 python scripts/train_premortem.py        # run tracker on train/val/test, train + evaluate PreMortem
 python scripts/evaluate.py               # all variants + feature evaluation on the test split
 python scripts/visualize.py              # demo videos, key frames, charts -> outputs/
 python scripts/run_tracking.py --index 48            # one sequence -> MOT txt + events json
 
-# Real Waymo data (once files are in place — see data/README.md)
-export WAYMO_DATA_ROOT=/path/to/waymo_v2
-python scripts/prepare_waymo.py --inspect --check    # verify schema/frame rate; never downloads
-python scripts/evaluate.py --source waymo
+# Real Waymo data (files under data/waymo/ or $WAYMO_DATA_ROOT — see data/README.md)
+python scripts/prepare_waymo.py --inspect --check              # verify schema/frame rate; never downloads
+python scripts/evaluate.py  --source waymo --detector yolo     # main real run  -> summary_waymo_yolo_gt12px.md
+python scripts/evaluate.py  --source waymo --detector simulated  # GT-derived control
+python scripts/evaluate.py  --source waymo --detector yolo --gt-min-height 0   # all labels
+python scripts/visualize.py --source waymo --detector yolo     # real video + key frames (local only)
 
 # Any driving video (SAMPLE, no metrics)
 TRACKGUARD_SAMPLE_VIDEO=/path/clip.mp4 python scripts/run_tracking.py --source sample

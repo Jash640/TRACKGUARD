@@ -1,0 +1,921 @@
+{
+  "data_source": "WAYMO",
+  "detection_source": "simulated (GT-derived noisy detections)",
+  "split": "all segments",
+  "num_sequences": 1,
+  "num_frames": 198,
+  "sequences": [
+    "[WAYMO] 10203656353524179475_7625_000_7645_000: 198 frames @ 10.00 Hz (19.8 s), 71 labelled objects, camera FRONT 1920x1280"
+  ],
+  "gt_min_box_height_px": 12,
+  "detector_config": {
+    "max_recall": 0.95,
+    "visibility_midpoint": 0.35,
+    "visibility_slope": 0.07,
+    "repeat_miss_factor": 0.6,
+    "false_positives_per_frame": 0.4,
+    "seed": 0
+  },
+  "detection_quality": {
+    "gt_boxes": 3792,
+    "detections": 2251,
+    "precision": 0.9729009329187028,
+    "recall": 0.5775316455696202,
+    "recall_by_gt_height": {
+      "12-25px": {
+        "recall": 0.22822822822822822,
+        "gt_boxes": 1665
+      },
+      "25-50px": {
+        "recall": 0.8042763157894737,
+        "gt_boxes": 1216
+      },
+      "100-infpx": {
+        "recall": 0.910941475826972,
+        "gt_boxes": 393
+      },
+      "50-100px": {
+        "recall": 0.915057915057915,
+        "gt_boxes": 518
+      }
+    },
+    "median_score_true_positive": 0.8974762145091515,
+    "median_score_false_positive": 0.36998737347776117
+  },
+  "tracker_override_posthoc": null,
+  "tracking": {
+    "bytetrack_baseline": {
+      "MOTA": 0.3995253164556962,
+      "MOTP_IoU": 0.8086488534182655,
+      "IDF1": 0.47956204379562045,
+      "IDP": 0.7784360189573459,
+      "IDR": 0.34651898734177217,
+      "HOTA": 0.3933280245122394,
+      "DetA": 0.35123642711550074,
+      "AssA": 0.4422991469631136,
+      "LocA": 0.8317022612528834,
+      "Precision": 0.9739336492890995,
+      "Recall": 0.43354430379746833,
+      "IDSW": 85.0,
+      "IDSW_swap_type": 17.0,
+      "Frag": 203.0,
+      "FP": 44.0,
+      "FN": 2148.0,
+      "GT_boxes": 3792.0,
+      "GT_trajectories": 71.0,
+      "MT": 14.0,
+      "PT": 26.0,
+      "ML": 31.0,
+      "IdentityContinuity": 0.7805898904027289,
+      "IDsPerGTObject": 2.43859649122807
+    },
+    "bytetrack_3s_buffer": {
+      "MOTA": 0.3995253164556962,
+      "MOTP_IoU": 0.8087638136104262,
+      "IDF1": 0.47248955874341747,
+      "IDP": 0.758600583090379,
+      "IDR": 0.3430907172995781,
+      "HOTA": 0.38588446414544875,
+      "DetA": 0.3560283781799845,
+      "AssA": 0.4202249073100888,
+      "LocA": 0.8313510197145035,
+      "Precision": 0.970262390670554,
+      "Recall": 0.4388185654008439,
+      "IDSW": 98.0,
+      "IDSW_swap_type": 32.0,
+      "Frag": 217.0,
+      "FP": 51.0,
+      "FN": 2128.0,
+      "GT_boxes": 3792.0,
+      "GT_trajectories": 71.0,
+      "MT": 14.0,
+      "PT": 27.0,
+      "ML": 30.0,
+      "IdentityContinuity": 0.761781392706493,
+      "IDsPerGTObject": 2.6140350877192984
+    },
+    "baseline_plus_motionguard": {
+      "MOTA": 0.4680907172995781,
+      "MOTP_IoU": 0.8231155565042669,
+      "IDF1": 0.5568022440392707,
+      "IDP": 0.8305439330543933,
+      "IDR": 0.41877637130801687,
+      "HOTA": 0.4278389944022538,
+      "DetA": 0.40528713159437024,
+      "AssA": 0.4528759364410269,
+      "LocA": 0.843762059456026,
+      "Precision": 0.9832635983263598,
+      "Recall": 0.4957805907172996,
+      "IDSW": 73.0,
+      "IDSW_swap_type": 19.0,
+      "Frag": 250.0,
+      "FP": 32.0,
+      "FN": 1912.0,
+      "GT_boxes": 3792.0,
+      "GT_trajectories": 71.0,
+      "MT": 14.0,
+      "PT": 37.0,
+      "ML": 20.0,
+      "IdentityContinuity": 0.84924794245958,
+      "IDsPerGTObject": 2.0793650793650795
+    },
+    "bytetrack_3s_buffer_plus_motionguard": {
+      "MOTA": 0.4622890295358649,
+      "MOTP_IoU": 0.8231874909663172,
+      "IDF1": 0.5557503506311361,
+      "IDP": 0.8289748953974896,
+      "IDR": 0.41798523206751054,
+      "HOTA": 0.42687753842496956,
+      "DetA": 0.40515584598088406,
+      "AssA": 0.45095154966129863,
+      "LocA": 0.8438157750487539,
+      "Precision": 0.9832635983263598,
+      "Recall": 0.4957805907172996,
+      "IDSW": 95.0,
+      "IDSW_swap_type": 34.0,
+      "Frag": 257.0,
+      "FP": 32.0,
+      "FN": 1912.0,
+      "GT_boxes": 3792.0,
+      "GT_trajectories": 71.0,
+      "MT": 14.0,
+      "PT": 37.0,
+      "ML": 20.0,
+      "IdentityContinuity": 0.841070332727089,
+      "IDsPerGTObject": 2.3333333333333335
+    },
+    "baseline_plus_ghosttrack": {
+      "MOTA": 0.40005274261603374,
+      "MOTP_IoU": 0.8091676509649129,
+      "IDF1": 0.46879535558780844,
+      "IDP": 0.7511627906976744,
+      "IDR": 0.3407172995780591,
+      "HOTA": 0.3858020121632948,
+      "DetA": 0.3576084160085721,
+      "AssA": 0.418090937806531,
+      "LocA": 0.8317570907143498,
+      "Precision": 0.9709302325581395,
+      "Recall": 0.4404008438818565,
+      "IDSW": 103.0,
+      "IDSW_swap_type": 34.0,
+      "Frag": 221.0,
+      "FP": 50.0,
+      "FN": 2122.0,
+      "GT_boxes": 3792.0,
+      "GT_trajectories": 71.0,
+      "MT": 14.0,
+      "PT": 27.0,
+      "ML": 30.0,
+      "IdentityContinuity": 0.750155774205572,
+      "IDsPerGTObject": 2.6842105263157894
+    },
+    "ghosttrack_plus_motionguard": {
+      "MOTA": 0.4694092827004219,
+      "MOTP_IoU": 0.8226659950505507,
+      "IDF1": 0.5595945473610625,
+      "IDP": 0.8295336787564767,
+      "IDR": 0.42220464135021096,
+      "HOTA": 0.42741825320609617,
+      "DetA": 0.4088027699075908,
+      "AssA": 0.44819875791223096,
+      "LocA": 0.8434516180843429,
+      "Precision": 0.983419689119171,
+      "Recall": 0.5005274261603375,
+      "IDSW": 86.0,
+      "IDSW_swap_type": 33.0,
+      "Frag": 259.0,
+      "FP": 32.0,
+      "FN": 1894.0,
+      "GT_boxes": 3792.0,
+      "GT_trajectories": 71.0,
+      "MT": 14.0,
+      "PT": 37.0,
+      "ML": 20.0,
+      "IdentityContinuity": 0.8460308476181284,
+      "IDsPerGTObject": 2.2063492063492065
+    },
+    "trackguard_full": {
+      "MOTA": 0.47995780590717296,
+      "MOTP_IoU": 0.8227195472270803,
+      "IDF1": 0.5580909249259711,
+      "IDP": 0.8219599794766547,
+      "IDR": 0.4224683544303797,
+      "HOTA": 0.43261033200071025,
+      "DetA": 0.41358706825869307,
+      "AssA": 0.45391032139233384,
+      "LocA": 0.8442470344580318,
+      "Precision": 0.9881990764494613,
+      "Recall": 0.5079113924050633,
+      "IDSW": 83.0,
+      "IDSW_swap_type": 35.0,
+      "Frag": 263.0,
+      "FP": 23.0,
+      "FN": 1866.0,
+      "GT_boxes": 3792.0,
+      "GT_trajectories": 71.0,
+      "MT": 13.0,
+      "PT": 40.0,
+      "ML": 18.0,
+      "IdentityContinuity": 0.8345315312307022,
+      "IDsPerGTObject": 2.2222222222222223
+    }
+  },
+  "paired_comparison": {
+    "trackguard_full_vs_bytetrack_baseline": {
+      "metric": "IDF1",
+      "sequences": 1,
+      "mean_difference": 0.07852888113035067,
+      "std_difference": null,
+      "sequences_improved": 1,
+      "sequences_worse": 0
+    },
+    "trackguard_full_vs_bytetrack_3s_buffer_plus_motionguard": {
+      "metric": "IDF1",
+      "sequences": 1,
+      "mean_difference": 0.0023405742948350294,
+      "std_difference": null,
+      "sequences_improved": 1,
+      "sequences_worse": 0
+    }
+  },
+  "per_sequence_idf1": {
+    "bytetrack_baseline": {
+      "10203656353524179475_7625_000_7645_000": 0.47956204379562045
+    },
+    "bytetrack_3s_buffer": {
+      "10203656353524179475_7625_000_7645_000": 0.47248955874341747
+    },
+    "baseline_plus_motionguard": {
+      "10203656353524179475_7625_000_7645_000": 0.5568022440392707
+    },
+    "bytetrack_3s_buffer_plus_motionguard": {
+      "10203656353524179475_7625_000_7645_000": 0.5557503506311361
+    },
+    "baseline_plus_ghosttrack": {
+      "10203656353524179475_7625_000_7645_000": 0.46879535558780844
+    },
+    "ghosttrack_plus_motionguard": {
+      "10203656353524179475_7625_000_7645_000": 0.5595945473610625
+    },
+    "trackguard_full": {
+      "10203656353524179475_7625_000_7645_000": 0.5580909249259711
+    }
+  },
+  "ghosttrack": {
+    "bytetrack_baseline": {
+      "gap_recovery": {
+        "1-2": {
+          "gaps": 102,
+          "recovered": 92,
+          "recovery_rate": 0.9019607843137255
+        },
+        "3-5": {
+          "gaps": 55,
+          "recovered": 31,
+          "recovery_rate": 0.5636363636363636
+        },
+        "6-10": {
+          "gaps": 26,
+          "recovered": 3,
+          "recovery_rate": 0.11538461538461539
+        },
+        "11-20": {
+          "gaps": 16,
+          "recovered": 1,
+          "recovery_rate": 0.0625
+        },
+        "21-30": {
+          "gaps": 3,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        ">30": {
+          "gaps": 7,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        "all": {
+          "gaps": 209,
+          "recovered": 127,
+          "recovery_rate": 0.6076555023923444
+        }
+      },
+      "reconnections": {
+        "events_recovered": 145.0,
+        "recovered_unverifiable": 6.0,
+        "recovered_correct": 122.0,
+        "events_expired": 107.0,
+        "recovered_wrong_object": 17.0,
+        "events_open": 3.0,
+        "reconnection_precision": 0.8776978417266187
+      }
+    },
+    "bytetrack_3s_buffer": {
+      "gap_recovery": {
+        "1-2": {
+          "gaps": 106,
+          "recovered": 95,
+          "recovery_rate": 0.8962264150943396
+        },
+        "3-5": {
+          "gaps": 56,
+          "recovered": 31,
+          "recovery_rate": 0.5535714285714286
+        },
+        "6-10": {
+          "gaps": 31,
+          "recovered": 3,
+          "recovery_rate": 0.0967741935483871
+        },
+        "11-20": {
+          "gaps": 22,
+          "recovered": 3,
+          "recovery_rate": 0.13636363636363635
+        },
+        "21-30": {
+          "gaps": 3,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        ">30": {
+          "gaps": 5,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        "all": {
+          "gaps": 223,
+          "recovered": 132,
+          "recovery_rate": 0.5919282511210763
+        }
+      },
+      "reconnections": {
+        "events_recovered": 171.0,
+        "recovered_unverifiable": 12.0,
+        "recovered_correct": 129.0,
+        "recovered_wrong_object": 30.0,
+        "events_expired": 93.0,
+        "events_open": 9.0,
+        "reconnection_precision": 0.8113207547169812
+      }
+    },
+    "baseline_plus_motionguard": {
+      "gap_recovery": {
+        "1-2": {
+          "gaps": 137,
+          "recovered": 122,
+          "recovery_rate": 0.8905109489051095
+        },
+        "3-5": {
+          "gaps": 70,
+          "recovered": 59,
+          "recovery_rate": 0.8428571428571429
+        },
+        "6-10": {
+          "gaps": 36,
+          "recovered": 20,
+          "recovery_rate": 0.5555555555555556
+        },
+        "11-20": {
+          "gaps": 10,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        "21-30": {
+          "gaps": 8,
+          "recovered": 1,
+          "recovery_rate": 0.125
+        },
+        ">30": {
+          "gaps": 6,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        "all": {
+          "gaps": 267,
+          "recovered": 202,
+          "recovery_rate": 0.7565543071161048
+        }
+      },
+      "reconnections": {
+        "events_recovered": 212.0,
+        "recovered_unverifiable": 5.0,
+        "recovered_correct": 193.0,
+        "events_expired": 100.0,
+        "recovered_wrong_object": 14.0,
+        "events_open": 4.0,
+        "reconnection_precision": 0.9323671497584541
+      }
+    },
+    "bytetrack_3s_buffer_plus_motionguard": {
+      "gap_recovery": {
+        "1-2": {
+          "gaps": 141,
+          "recovered": 120,
+          "recovery_rate": 0.851063829787234
+        },
+        "3-5": {
+          "gaps": 72,
+          "recovered": 59,
+          "recovery_rate": 0.8194444444444444
+        },
+        "6-10": {
+          "gaps": 35,
+          "recovered": 17,
+          "recovery_rate": 0.4857142857142857
+        },
+        "11-20": {
+          "gaps": 14,
+          "recovered": 1,
+          "recovery_rate": 0.07142857142857142
+        },
+        "21-30": {
+          "gaps": 6,
+          "recovered": 1,
+          "recovery_rate": 0.16666666666666666
+        },
+        ">30": {
+          "gaps": 6,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        "all": {
+          "gaps": 274,
+          "recovered": 198,
+          "recovery_rate": 0.7226277372262774
+        }
+      },
+      "reconnections": {
+        "events_recovered": 227.0,
+        "recovered_unverifiable": 5.0,
+        "recovered_correct": 195.0,
+        "recovered_wrong_object": 27.0,
+        "events_expired": 95.0,
+        "events_open": 9.0,
+        "reconnection_precision": 0.8783783783783784
+      }
+    },
+    "baseline_plus_ghosttrack": {
+      "gap_recovery": {
+        "1-2": {
+          "gaps": 108,
+          "recovered": 97,
+          "recovery_rate": 0.8981481481481481
+        },
+        "3-5": {
+          "gaps": 57,
+          "recovered": 29,
+          "recovery_rate": 0.5087719298245614
+        },
+        "6-10": {
+          "gaps": 31,
+          "recovered": 3,
+          "recovery_rate": 0.0967741935483871
+        },
+        "11-20": {
+          "gaps": 24,
+          "recovered": 3,
+          "recovery_rate": 0.125
+        },
+        "21-30": {
+          "gaps": 3,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        ">30": {
+          "gaps": 5,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        "all": {
+          "gaps": 228,
+          "recovered": 132,
+          "recovery_rate": 0.5789473684210527
+        }
+      },
+      "reconnections": {
+        "events_recovered": 177.0,
+        "recovered_unverifiable": 11.0,
+        "recovered_correct": 130.0,
+        "events_left_view": 44.0,
+        "recovered_wrong_object": 36.0,
+        "events_expired": 52.0,
+        "events_open": 6.0,
+        "reconnection_precision": 0.7831325301204819
+      }
+    },
+    "ghosttrack_plus_motionguard": {
+      "gap_recovery": {
+        "1-2": {
+          "gaps": 141,
+          "recovered": 122,
+          "recovery_rate": 0.8652482269503546
+        },
+        "3-5": {
+          "gaps": 74,
+          "recovered": 60,
+          "recovery_rate": 0.8108108108108109
+        },
+        "6-10": {
+          "gaps": 35,
+          "recovered": 17,
+          "recovery_rate": 0.4857142857142857
+        },
+        "11-20": {
+          "gaps": 15,
+          "recovered": 3,
+          "recovery_rate": 0.2
+        },
+        "21-30": {
+          "gaps": 6,
+          "recovered": 1,
+          "recovery_rate": 0.16666666666666666
+        },
+        ">30": {
+          "gaps": 5,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        "all": {
+          "gaps": 276,
+          "recovered": 203,
+          "recovery_rate": 0.7355072463768116
+        }
+      },
+      "reconnections": {
+        "events_recovered": 235.0,
+        "recovered_unverifiable": 6.0,
+        "recovered_correct": 199.0,
+        "events_left_view": 59.0,
+        "recovered_wrong_object": 30.0,
+        "events_expired": 29.0,
+        "events_open": 6.0,
+        "reconnection_precision": 0.868995633187773
+      }
+    },
+    "trackguard_full": {
+      "gap_recovery": {
+        "1-2": {
+          "gaps": 143,
+          "recovered": 129,
+          "recovery_rate": 0.9020979020979021
+        },
+        "3-5": {
+          "gaps": 80,
+          "recovered": 64,
+          "recovery_rate": 0.8
+        },
+        "6-10": {
+          "gaps": 38,
+          "recovered": 19,
+          "recovery_rate": 0.5
+        },
+        "11-20": {
+          "gaps": 12,
+          "recovered": 5,
+          "recovery_rate": 0.4166666666666667
+        },
+        "21-30": {
+          "gaps": 7,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        ">30": {
+          "gaps": 4,
+          "recovered": 0,
+          "recovery_rate": 0.0
+        },
+        "all": {
+          "gaps": 284,
+          "recovered": 217,
+          "recovery_rate": 0.7640845070422535
+        }
+      },
+      "reconnections": {
+        "events_recovered": 250.0,
+        "recovered_unverifiable": 5.0,
+        "recovered_correct": 209.0,
+        "events_left_view": 64.0,
+        "recovered_wrong_object": 36.0,
+        "events_expired": 20.0,
+        "events_open": 6.0,
+        "reconnection_precision": 0.8530612244897959
+      }
+    }
+  },
+  "main": {
+    "swapradar": {
+      "pair_frames_assessed": 6964,
+      "risk_score": {
+        "auroc": 0.8130458539933706,
+        "pr_auc": 0.2790831387614894,
+        "positive_rate": 0.04796094198736359
+      },
+      "proximity_only_baseline": {
+        "auroc": 0.6254292320336702,
+        "pr_auc": 0.12149070226504181,
+        "positive_rate": 0.04796094198736359
+      },
+      "identity_switches": 83,
+      "switches_warned_before": 21,
+      "event_recall": 0.25301204819277107,
+      "swap_type_switches": 35,
+      "swap_type_recall": 0.5428571428571428,
+      "warning_episodes": 64,
+      "episode_precision": 0.3125,
+      "lead_time_frames_median": 6.0,
+      "lead_time_frames_mean": 7.523809523809524,
+      "lead_times": [
+        3,
+        16,
+        4,
+        3,
+        6,
+        5,
+        6,
+        2,
+        11,
+        6,
+        6,
+        3,
+        4,
+        8,
+        1,
+        2,
+        9,
+        20,
+        20,
+        17,
+        6
+      ]
+    },
+    "linklens": {
+      "decisions_explained": 1940,
+      "decisions_by_stage": {
+        "stage1_high": 1853,
+        "stage3_tentative": 87
+      },
+      "max_fidelity_error": 1.1102230246251565e-16,
+      "replay_consistency": 1.0,
+      "counterfactual_flip_rate": {
+        "stage1_high/detection_confidence": 0.0016189962223421479,
+        "stage1_high/iou": 0.16567728008634647,
+        "stage1_high/motion": 0.016189962223421478,
+        "stage1_high/size": 0.02914193200215866,
+        "stage3_tentative/detection_confidence": 0.0,
+        "stage3_tentative/iou": 0.1839080459770115,
+        "stage3_tentative/motion": 0.022988505747126436,
+        "stage3_tentative/size": 0.12643678160919541
+      },
+      "fragile_decision_rate": 0.18969072164948453,
+      "small_margin_rate": 0.04845360824742268,
+      "identity_switch_decisions": 37,
+      "fragile_rate_at_identity_switches": 0.7027027027027027
+    },
+    "premortem": {
+      "samples": 1868,
+      "positives": 586,
+      "auroc": 0.7746748095179781,
+      "pr_auc": 0.6678624814139514,
+      "positive_rate": 0.31370449678800855,
+      "threshold": 0.21773317911827614,
+      "precision": 0.5527777777777778,
+      "recall": 0.6791808873720137,
+      "f1": 0.6094946401225115,
+      "brier": 0.16804886139298666,
+      "brier_constant_baseline": 0.21529398548299095,
+      "calibration": [
+        {
+          "bin": "0.0-0.1",
+          "count": 620,
+          "mean_predicted": 0.05325427565590448,
+          "observed_rate": 0.13709677419354838
+        },
+        {
+          "bin": "0.1-0.2",
+          "count": 467,
+          "mean_predicted": 0.14435194396559556,
+          "observed_rate": 0.17558886509635974
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 238,
+          "mean_predicted": 0.24359445239883307,
+          "observed_rate": 0.3067226890756303
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 161,
+          "mean_predicted": 0.34769501811156683,
+          "observed_rate": 0.4658385093167702
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 104,
+          "mean_predicted": 0.4464165785495702,
+          "observed_rate": 0.4807692307692308
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 94,
+          "mean_predicted": 0.5462829837679971,
+          "observed_rate": 0.6914893617021277
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 83,
+          "mean_predicted": 0.6540116140199886,
+          "observed_rate": 0.8674698795180723
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 62,
+          "mean_predicted": 0.7452335074464754,
+          "observed_rate": 0.7741935483870968
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 36,
+          "mean_predicted": 0.8338877201077688,
+          "observed_rate": 0.9166666666666666
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 3,
+          "mean_predicted": 0.9284796176082942,
+          "observed_rate": 1.0
+        }
+      ],
+      "failure_events": 160,
+      "events_warned_before": 142,
+      "event_recall": 0.8875,
+      "event_recall_by_type": {
+        "track_loss": 0.8870967741935484,
+        "identity_switch": 0.8888888888888888
+      },
+      "events_by_type": {
+        "track_loss": 124,
+        "identity_switch": 36
+      },
+      "lead_time_frames_median": 7.0,
+      "lead_time_frames_mean": 6.098591549295775,
+      "lead_times": [
+        8,
+        10,
+        8,
+        10,
+        1,
+        10,
+        8,
+        7,
+        1,
+        7,
+        6,
+        10,
+        10,
+        6,
+        1,
+        10,
+        7,
+        10,
+        9,
+        10,
+        6,
+        4,
+        4,
+        9,
+        1,
+        3,
+        6,
+        2,
+        10,
+        10,
+        10,
+        10,
+        10,
+        9,
+        8,
+        9,
+        8,
+        6,
+        3,
+        10,
+        7,
+        2,
+        7,
+        2,
+        9,
+        5,
+        1,
+        2,
+        5,
+        9,
+        3,
+        9,
+        6,
+        10,
+        10,
+        6,
+        7,
+        10,
+        8,
+        10,
+        2,
+        1,
+        10,
+        6,
+        9,
+        4,
+        2,
+        1,
+        1,
+        3,
+        10,
+        10,
+        3,
+        7,
+        10,
+        10,
+        7,
+        2,
+        8,
+        7,
+        2,
+        8,
+        1,
+        9,
+        1,
+        4,
+        2,
+        9,
+        3,
+        10,
+        8,
+        7,
+        5,
+        10,
+        1,
+        9,
+        1,
+        4,
+        1,
+        10,
+        10,
+        8,
+        7,
+        8,
+        1,
+        9,
+        2,
+        1,
+        10,
+        6,
+        10,
+        10,
+        10,
+        1,
+        8,
+        4,
+        1,
+        5,
+        1,
+        10,
+        9,
+        1,
+        6,
+        10,
+        3,
+        1,
+        3,
+        8,
+        2,
+        2,
+        10,
+        1,
+        2,
+        4,
+        9,
+        8,
+        10,
+        5,
+        3,
+        2,
+        2,
+        10
+      ],
+      "baselines": {
+        "swapradar_risk_only": {
+          "auroc": 0.5045051460761503,
+          "pr_auc": 0.3663173667767921,
+          "positive_rate": 0.31370449678800855
+        },
+        "low_detection_confidence": {
+          "auroc": 0.5076405786606891,
+          "pr_auc": 0.3300037916182942,
+          "positive_rate": 0.31370449678800855
+        }
+      },
+      "model": "gradient_boosting"
+    }
+  },
+  "runtime_s": 5.7
+}

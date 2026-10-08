@@ -48,7 +48,9 @@ class RenderStyle:
 
 class DemoRenderer:
     def __init__(self, image_size: tuple[int, int], source: str, detection_source: str, frame_rate_hz: float,
-                 style: RenderStyle | None = None, premortem_threshold: float | None = None):
+                 style: RenderStyle | None = None, premortem_threshold: float | None = None,
+                 premortem_note: str = ""):
+        self.premortem_note = premortem_note
         self.style = style or RenderStyle()
         self.scale = self.style.view_width / image_size[0]
         self.source = source
@@ -162,6 +164,8 @@ class DemoRenderer:
         lines += [(a.explain(), STATUS["critical"] if a.level == "HIGH" else (160, 110, 0), 0.42)
                   for a in warnings[:3]] or [("no swap warnings", MUTED, 0.42)]
         lines += [("", INK, 0.3), ("PreMortem (ML failure prediction)", INK, 0.6)]
+        if self.premortem_note:
+            lines.append((f"model {self.premortem_note} - not validated here", MUTED, 0.42))
         if self.premortem_threshold is None:
             lines.append(("model not loaded", MUTED, 0.42))
         else:
